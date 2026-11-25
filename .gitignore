@@ -1,0 +1,29 @@
+# Veri ve önbellek: BraTS lisansı gereği paylaşılmaz
+codebase/veri/
+
+# Sonuçlarda yalnız tam koşular izlenir; pilotlar ve arama bitince ayrıca eklenir
+codebase/sonuclar/*
+!codebase/sonuclar/asama1-v4/
+codebase/sonuclar/asama1-v4/*
+!codebase/sonuclar/asama1-v4/tam/
+
+# Devam kayıtları, kilitler, günlükler ve çekim bazlı tahmin tensörleri (verinin türevi)
+son.pt
+*.lock
+*.log
+adimlar.csv
+kaynaklar.csv
+BraTS-GLI-*.pt
+.matplotlib/
+
+# Eski pilot ağırlıkları
+codebase/Asama1-*pilot-ag.pt
+
+# Üçüncü taraf makale ve kopya çıktı
+p24.pdf
+output/
+
+# Araç ve önbellek dosyaları
+.claude/
+__pycache__/
+.ipynb_checkpoints/
