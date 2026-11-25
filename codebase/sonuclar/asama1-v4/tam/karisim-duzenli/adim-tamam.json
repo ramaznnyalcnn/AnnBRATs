@@ -1,0 +1,1 @@
+{"adim": "duzenli", "bitis": "2026-11-24T14:21:26.938686", "ayar": {"kosu": "karisim-duzenli", "baslangic": ["karisim"], "epoch": 8, "sabir": 8, "artirma": true, "dropout": 0.1, "wd": 0.05, "lr": 0.0001, "lr_son": 1e-05, "isinma": 200, "tohum_kaydir": 100, "kalibrasyon": ["karisim", "karisim-duzenli"]}}

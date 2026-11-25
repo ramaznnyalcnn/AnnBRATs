@@ -1,0 +1,27 @@
+Ekip güncellemesi — Eksik MR sekansını nasıl öğreniyoruz?
+22 Kasım 2026
+
+İlk planda beyni küçük bölgelere ayırıp CatBoost veya GMM ile kategorilemeyi düşünüyorduk. Şimdi şu soruyu araştırıyoruz: Aynı hastanın T1, T2 ve FLAIR görüntüleri elimizdeyken kontrastlı T1 (T1c) görüntüsünün hangi bölgelerini ne kadar iyi tahmin edebiliriz?
+
+Elimizdeki veri
+
+BraTS 2023 Adult Glioma arşivinde 1.133 hastaya ait 1.251 çekim var. Her çekimde dört MR sekansı ve bir uzman segmentasyon maskesi bulunuyor. Toplam 5.004 üç boyutlu MR hacmi ve 1.251 maske var. Her MR hacminde 155 kesit bulunuyor. İki kez çekilen 118 hastanın her iki ziyaretini de aynı grupta tuttuk. Eğitimde 793, doğrulamada 170 ve testte 170 hasta var.
+
+Aşama 1 nasıl çalışıyor?
+
+Örneğin T1c’yi gizliyoruz. Transformer, her T1c yaması için bir sorgu (Q) oluşturuyor. Açık T1, T2 ve FLAIR yamaları anahtarları (K) ve değerleri (V) sağlıyor. Dikkat ağırlıkları, hedef yama için hangi kaynak yamalarından ne kadar bilgi alınacağını belirliyor. Aynı çekimde başka bir sekansı gizleyerek yeni bir eğitim örneği elde edebiliyoruz.
+
+Model, her yamanın 64 alt bölgesi için ortalama MR yoğunluğunu ve bu tahminin standart sapmasını üretiyor. Tahmini gizlediğimiz gerçek T1c ile karşılaştırarak eğitiyoruz. Böylece ilk aşama uzman tümör etiketine ihtiyaç duymuyor. Standart sapma, o bölgedeki yoğunluk tahmininin belirsizliğini gösteriyor.
+
+Şu ana kadar ne çalıştı?
+
+Yerel GPU’da iki eğitim ve iki doğrulama çekimiyle iki epoch’luk bir pilot çalıştırdık. T1c gizliyken her dikkat başlığında 512 hedef yaması, üç açık sekanstan gelen 1.536 kaynak yamasına bakıyor. Dikkat ağırlıklarının toplamının 1 olduğunu ve gizli gerçek T1c değerlerini değiştirmenin model tahminini etkilemediğini kontrol ettik.
+
+Sıradaki iki deney
+
+1. Aynı hastada önce yalnız T1, sonra T1 + T2, son olarak T1 + T2 + FLAIR verip gerçek T1c’ye göre tahmin hatasını karşılaştıracağız. Tahmin aralıklarının genişliğini ve gerçek değeri kapsama oranını da ölçeceğiz.
+
+2. Segmentasyon ağında gerçek MR’ları ana girdi olarak kullanacağız. Önce tahmini özellikleri, ardından aynı özelliklerle birlikte belirsizlik haritasını ekleyeceğiz. T1c gizliyken iki modelin kontrast tutan tümördeki (ET) Dice farkı, belirsizlik haritasının ek katkısını gösterecek. Bu karşılaştırma henüz yapılmadı.
+
+Jupyter defteri: codebase/A-asama1.ipynb
+Veri klasörü: codebase/veri/
