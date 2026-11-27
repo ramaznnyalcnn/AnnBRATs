@@ -138,11 +138,21 @@ def bolgeler(seg):
 
 
 # ---------------------------------------------------------------------------------------------- veri kümesi
-class Asama2Veri(torch.utils.data.Dataset):
-    """İstek (çekim, gizli, bırak[, μ çekimi]) → örnek. Görünümü çağıran seçer; veri kümesi rastgelelik içermez."""
+KIPLER = ("normal", "kahin", "sigma0")
 
-    def __init__(self, o, paket, kaynak="ortalama", seg_oku=True):
-        self.o, self.paket, self.kaynak, self.seg_oku = o, paket, kaynak, seg_oku
+
+class Asama2Veri(torch.utils.data.Dataset):
+    """İstek (çekim, gizli, bırak[, μ çekimi]) → örnek. Görünümü çağıran seçer; veri kümesi rastgelelik içermez.
+
+    kip yalnız değerlendirme ablasyonları içindir; eğitim her zaman "normal" kullanır:
+      kahin   gizli sekansın μ'sü Aşama 1 tahmini yerine gerçek bölgesel ortalama, σ = 0 (Aşama 1 kusursuz olsaydı)
+      sigma0  μ Aşama 1 tahmini, σ = 0 (model σ'yı kullanıyor mu)
+    """
+
+    def __init__(self, o, paket, kaynak="ortalama", seg_oku=True, kip="normal"):
+        if kip not in KIPLER:
+            raise ValueError(f"Bilinmeyen kip: {kip}")
+        self.o, self.paket, self.kaynak, self.seg_oku, self.kip = o, paket, kaynak, seg_oku, kip
 
     def __getitem__(self, istek):
         cekim, gizli, birak, *ek = istek
@@ -156,6 +166,14 @@ class Asama2Veri(torch.utils.data.Dataset):
         kayit = self.paket.oku(cekim)
         gizli_kayit = self.paket.oku(ek[0]) if ek and ek[0] != cekim else None
         mu, sigma, gecerli = kaba_haritalar(kayit, gizli, self.kaynak, gizli_kayit)
+        if self.kip == "kahin":
+            for s in gizli:
+                i = SEKANSLAR.index(s)
+                gecerli[i] = kayit["acik_gecerli"][i]
+                mu[i] = torch.where(gecerli[i], kayit["acik_ortalama"][i].float(), 0)
+            sigma.zero_()
+        elif self.kip == "sigma0":
+            sigma.zero_()
         if birak:
             for s in gizli:
                 i = SEKANSLAR.index(s)
@@ -240,10 +258,11 @@ class Artirma:
 
 # ---------------------------------------------------------------------------------------------- ölçüm
 def ayrik(p, esik=0.5):
-    """Olasılık (n, 3, ...) → iç içe ikili bölgeler: ET ⊆ TC ⊆ WT."""
-    wt = p[:, 0] > esik
-    tc = (p[:, 1] > esik) & wt
-    et = (p[:, 2] > esik) & tc
+    """Olasılık (n, 3, ...) → iç içe ikili bölgeler: ET ⊆ TC ⊆ WT. esik tek sayı ya da (τ_WT, τ_TC, τ_ET)."""
+    t = tuple(esik) if isinstance(esik, (tuple, list)) else (esik,) * 3
+    wt = p[:, 0] > t[0]
+    tc = (p[:, 1] > t[1]) & wt
+    et = (p[:, 2] > t[2]) & tc
     return torch.stack((wt, tc, et), 1)
 
 
