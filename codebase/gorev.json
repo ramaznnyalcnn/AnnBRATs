@@ -1,0 +1,1 @@
+{"isler": [{"ad": "B", "komut": ["asama2_egitim.py", "--model", "B", "--paket", "{PAKET}", "--cikti", "{SONUC}/B"]}, {"ad": "B-mu", "komut": ["asama2_egitim.py", "--model", "B-mu", "--paket", "{PAKET}", "--cikti", "{SONUC}/B-mu"]}], "sure_saat": 11.25}
