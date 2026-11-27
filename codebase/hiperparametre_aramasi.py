@@ -1,11 +1,12 @@
 """Aşama 1 dinamik kaybı için rastgele hiperparametre araması.
 
-Her deneme 128 eğitim / 32 doğrulama hastalık bir pilottur. Ayarlar sabit tohumla örneklenir, denemeler
+Her deneme 128 eğitim / 32 doğrulama hastalık bir pilottur. Erken durma en az 8 epoch'tan önce devreye girmez:
+gürültülü ET ölçüsü yüzünden yarım eğitilmiş bir ağ seçilmesin (P1'de 3. epoch seçilmişti). Ayarlar sabit tohumla örneklenir, denemeler
 gpu_pilotu.py üzerinden kotalı systemd birimleri olarak koşar. Seçim ölçütü önceden sabittir:
 doğrulamada (beyin MAE + ET MAE) / 2, en iyi epoch'ta. Arama kesilirse aynı komutla kaldığı yerden sürer;
 tamamlanmış denemeler atlanır, yarım kalanlar kendi son kayıtlarından devam eder.
 
-    python hiperparametre_aramasi.py --deneme 12 --paralel 2
+    python hiperparametre_aramasi.py --deneme 12 --paralel 3
 """
 import argparse
 import csv
@@ -48,8 +49,8 @@ def ornekle(rng):
     return deger
 
 
-def adim_ayari(kosu, h, epoch, sabir):
-    return dict(yontem="temel", kosu=kosu, dizin="pilot", cekim=[128, 32], epoch=epoch, sabir=sabir,
+def adim_ayari(kosu, h, epoch, sabir, en_az):
+    return dict(yontem="temel", kosu=kosu, dizin="pilot", cekim=[128, 32], epoch=epoch, sabir=sabir, en_az_epoch=en_az,
                 artirma=True, tum_dogrulama=False, beta=round(h["beta"], 4), dropout=round(h["dropout"], 4),
                 wd=round(h["wd"], 5), lr=round(h["lr"], 6), lr_son=round(h["lr"] / 10, 7), isinma=200,
                 artirma_v2=dict(derece=round(h["derece"], 2), olcek=round(h["olcek"], 4),
@@ -100,10 +101,11 @@ def ozet_yaz(denemeler):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--deneme", type=int, default=12, help="Çapa dahil deneme sayısı.")
-    p.add_argument("--paralel", type=int, default=2, help="Aynı anda koşan deneme sayısı.")
+    p.add_argument("--paralel", type=int, default=3, help="Aynı anda koşan deneme sayısı.")
     p.add_argument("--tohum", type=int, default=2026)
     p.add_argument("--epoch", type=int, default=15)
-    p.add_argument("--sabir", type=int, default=3)
+    p.add_argument("--sabir", type=int, default=5)
+    p.add_argument("--en-az-epoch", type=int, default=8)
     p.add_argument("--yalniz-yaz", action="store_true", help="Ayarları yaz ve çık, deneme başlatma.")
     args = p.parse_args()
 
@@ -112,7 +114,7 @@ def main():
     AYARLAR.mkdir(parents=True, exist_ok=True)
     for kosu, h in denemeler:
         yol = AYARLAR / f"{kosu}.json"
-        ayar = adim_ayari(kosu, h, args.epoch, args.sabir)
+        ayar = adim_ayari(kosu, h, args.epoch, args.sabir, args.en_az_epoch)
         if yol.is_file() and json.loads(yol.read_text(encoding="utf-8")) != ayar:
             raise SystemExit(f"{yol} farklı bir ayar içeriyor; aynı tohum ve sayılarla devam edin ya da dosyayı taşıyın.")
         yol.write_text(json.dumps(ayar, ensure_ascii=False, indent=1), encoding="utf-8")
