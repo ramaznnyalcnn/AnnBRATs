@@ -58,7 +58,7 @@ Aşama 1'in gizli sekans tahmini (μ) ve belirsizliği (σ), eksik sekanslı seg
 | `asama2_veri.py` | Paket okuma, karışım, gizleme, kanal kurma, artırma, Dice, sızıntı testleri S1–S7 |
 | `asama2_model.py` | 3B U-Net (IN + LeakyReLU, derin denetim, isteğe bağlı artık blok), Dice + BCE kaybı |
 | `asama2_egitim.py` | Eğitim döngüsü, erken durma, `son.pt`/`en_iyi.pt`, SIGTERM'de kayıt ve sürdürme |
-| `asama2_degerlendirme.py` | 15 alt küme, TTA, ET eşiği, önyükleme, μ karıştırma testi, kilitli test (özgün ızgarada Dice) |
+| `asama2_degerlendirme.py` | 15 alt küme, TTA, bölge eşikleri ve ET eşiği, önyükleme + Holm, μ karıştırma, kâhin/σ ablasyonu, doz–yanıt, kilitli test (özgün ızgarada Dice ve HD95) |
 | `kaggle_asama2.py` | Kaggle koşucusu (2×T4, GPU başına kuyruk, oturumlar arası sürdürme) |
 
 ## Kodun parçaları (yazım sırası)
@@ -96,7 +96,7 @@ Aşama 1'in gizli sekans tahmini (μ) ve belirsizliği (σ), eksik sekanslı seg
     "sure_saat": 11.25}
    ```
    Oturum dolarsa sonraki çekirdek `kernel_sources` ile sürdürür.
-3. **Doğrulama değerlendirmesi:** `asama2_degerlendirme.py dogrulama` (TTA 8), gerekirse `--kaynak F-A`; sonra `esik`, `karsilastir`, `karistir`.
+3. **Doğrulama değerlendirmesi:** `asama2_degerlendirme.py dogrulama` (TTA 8), gerekirse `--kaynak F-A`; sonra `esik`, `karsilastir`, `karistir`, `ablasyon`, `doz`.
 4. **Kilitli test (yerel, bir kez):** `asama2_degerlendirme.py test`.
 
 ## Duman sınaması (27 Kasım, CPU, bölüm başına 2 çekim, 4 tabanlı küçük ağ)
@@ -107,3 +107,52 @@ Aşama 1'in gizli sekans tahmini (μ) ve belirsizliği (σ), eksik sekanslı seg
 - **Çözünürlük tavanı:** gerçek etiketin 128³ hali özgün ızgaraya geri örneklenince Dice WT 0,97 / TC 0,96 / ET 0,93. 128³ vokseli 1,9 mm kenarlı (6,84 mm³); ET'nin ince halkası bu ızgarada kayıp veriyor. Raporda belirtilecek.
 - μ geçerlilik kanalı eklendikten sonra (27 Kasım) iki μ modeli ve değerlendirme zinciri yeniden koşuldu; S3 kanalın paketteki geçerli maskesine eşit olduğunu ve bırakmada sıfırlandığını denetliyor. Yükleyici işçileri açıkça fork ile başlıyor: Python 3.14'te varsayılan forkserver, Aşama 1 ortamını pickle edemiyor.
 - 24 tabanlı gerçek model 12,71 M parametre. GPU'da adım süresi ve Kaggle koşucusu henüz sınanmadı; ilk Kaggle oturumunun ilk epoch'u hızı ölçer.
+
+## Hiperparametreler ve değerlendirme eklemeleri (27 Kasım)
+
+**Eğitim ayarları donduruldu.** B-mu-sigma bu ayarlarla başladı. Bir ayar ancak üç model birden yeniden eğitilirse
+adilce değişebilir. Bu yüzden değişiklik yalnız pilot kuralıyla yapılır: tek etken, en fazla 2 tur.
+
+| Pilotta görülen | Değişecek tek ayar |
+|---|---|
+| Az öğrenme (eğitim ≈ doğrulama, ikisi de düşük) | Taban 24 → 32 (önce 4050'de bellek ölçülür) |
+| Aşırı uyum (eğitim − doğrulama > 0,05) | Uzaysal artırma olasılığı 0,3 → 0,5 ve gamma artırması |
+| Kararsızlık ya da NaN | Öğrenme oranı 0,01 → 0,005 |
+
+**Eğitimden sonra doğrulamada seçilenler.** Her model için aynı yöntem kullanılır ve test görülmez. Hepsi tek bir
+doğrulama geçişinde ölçülür (`dogrulama` → `esik`):
+
+- τ_WT ve τ_TC, ızgara {0,3; 0,4; 0,5; 0,6; 0,7} üzerinde ayrı ayrı seçilir.
+- (τ_ET, T) birlikte seçilir. T, ET'nin silindiği en küçük voksel sayısı.
+- Izgara Dice'ı iç içe değildir (p_k > τ). Testte seçilen τ iç içe uygulanır (ET ⊆ TC ⊆ WT).
+- Testte 0,5 eşiğindeki Dice de yazılır; eşik ayarının ne kazandırdığı görülsün.
+
+**Değerlendirme eklemeleri:**
+
+- **Holm düzeltmesi:** Her (grup, ölçü) içindeki üç karşılaştırmaya uygulanır. Birincil sonuç "hepsi/ort"; alt
+  kümeler keşif amaçlıdır.
+- **HD95:** Yalnız testte, özgün ızgarada (mm). Kesin Öklid uzaklık dönüşümüyle, T ∪ G'nin sınır kutusunda
+  hesaplanır. Yalnız biri boşsa 373,13 alınır (BraTS kuralı).
+- **`ablasyon`:**
+  - kâhin: gizli μ yerine gerçek bölgesel ortalama, σ = 0. Bu, Aşama 1 kusursuz olsaydı ulaşılacak tavanı verir.
+  - σ = 0: yalnız B-mu-sigma için; model σ'yı kullanıyor mu sorusunu yanıtlar.
+  - 14 gizli görünüm, TTA 1.
+- **`doz`:**
+  - Aşama 1'in görünüm hatası: e = ort |μ̄ − μ|. Burada μ̄ karışık tahmin, μ gerçek bölgesel ortalama.
+  - Kazanç: Δ = Dice(B-mu) − Dice(B).
+  - ρ(e, Δ): aynı gizleme içinde Spearman korelasyonu. Güven aralığı hasta önyüklemesiyle. Beklenen ρ < 0.
+- **Negatif kontrol:** `gizli=0` grubunda B-mu − B ≈ 0 çıkmalı.
+
+**Tohum varyansı:** B, 43 tohumuyla bir kez daha eğitilir (arkadaşın 4050'si B-mu-sigma'dan sonra boşalınca).
+δ = |B₄₂ − B₄₃|. |B-mu − B| < δ ise "μ katkı sağladı" denmez.
+
+**Eğitim ve test girdisi kayması ölçüldü** (pakette 60'ar çekim, z-birimi):
+
+| Kaynak | σ ortalaması | \|μ − gerçek\| |
+|---|---|---|
+| Eğitim, tek model | 0,556 | 0,451 |
+| Doğrulama, tek model | 0,550–0,576 | 0,438–0,447 |
+| Doğrulama, karışım | 0,578 | 0,433 |
+
+- Karışımda σ yalnız %4 büyük; eğitim değiştirilmedi.
+- Gauss hatasında E|e| = σ√(2/π), yani σ/|e| ≈ 1,25 beklenir. Ölçülen oran eğitimde 1,23, karışımda 1,33.
