@@ -87,7 +87,7 @@ Düzeltme:
 
 ## Rastgele hiperparametre araması
 
-Elle seçim yerine, ayarlar pilotta rastgele aramayla seçilir (`hiperparametre_aramasi.py`). Her deneme 128 eğitim ve 32 doğrulama hastalık bir pilottur: en fazla 15 epoch, sabır 3, 28 koşul taraması kapalı. Tohum 2026 ile 11 ayar örneklenir. Deneme 0 elle seçilen ayardır (λ katsayısı 3, β 0,5, tümör 4, ET 4, lr 3e-4, wd 0,05, dropout 0,1, döndürme 10°, ölçek %10, yoğunluk alanı 0,1, yama düşürme %25).
+Elle seçim yerine, ayarlar pilotta rastgele aramayla seçilir (`hiperparametre_aramasi.py`). Her deneme 128 eğitim ve 32 doğrulama hastalık bir pilottur: en fazla 15 epoch, sabır 5, erken durma en az 8 epoch'tan önce devreye girmez, 28 koşul taraması kapalı. Aynı anda üç deneme koşar. İlk sürüm sabır 3 ile başlatılmış, P1'de gürültülü ET ölçüsünün yarım eğitilmiş 3. epoch'u seçtiği görülünce (185 doğrulama çekiminde beyinde basit referansı geçen koşul 0/28) 25 dakika sonra durdurulup bu protokolle yeniden başlatıldı (25 Kasım 12:37). Pilotta bulunan düzenlileştirme ayarları (dropout, ağırlık çürümesi, artırma) küçük veride daha güçlü değerleri kayırır; tam eğitime taşınırken bir kademe yumuşatılır. Tohum 2026 ile 11 ayar örneklenir. Deneme 0 elle seçilen ayardır (λ katsayısı 3, β 0,5, tümör 4, ET 4, lr 3e-4, wd 0,05, dropout 0,1, döndürme 10°, ölçek %10, yoğunluk alanı 0,1, yama düşürme %25).
 
 | Özellik | Aralık | Ölçek |
 |---|---|---|
@@ -105,15 +105,68 @@ Elle seçim yerine, ayarlar pilotta rastgele aramayla seçilir (`hiperparametre_
 
 Seçim ölçütü değişmez: doğrulamada (bütün beyin MAE + ET MAE) / 2, her denemenin en iyi epoch'unda. 32 doğrulama hastası gürültülü olduğundan en iyi iki ya da üç aday 185 doğrulama çekiminin tamamında 28 koşul taraması ve kopya testiyle teyit edilir. Test bölmesi kullanılmaz. Kazanan ayar tam eğitime (ve çapraz F-A, F-B eğitimlerine) geçer. Sonuçlar `sonuclar/asama1-v4/pilot/arama-sonuclari.csv` dosyasındadır.
 
+**Ara sonuç (25 Kasım 23:00, 9/12 deneme bitti).** En iyi üç: arama-03 0,709, arama-08 0,717, arama-05 0,718. Bitmeyen üç deneme (02, 10, 11) aynı epoch'larda arama-03'ün gerisinde. Skorlar dar bir aralıkta (0,709–0,728); arama-03'ün son beş epoch'u kendi içinde ±0,004 oynar, bu yüzden ilk üçün sırası 32 hastayla kesin değildir. Dokuz denemede yalnız tümör ağırlığının sıra korelasyonu anlamlı düzeydedir (−0,80; diğerleri |ρ| ≤ 0,53). Kazanan 7,86 ile aralığın üst sınırındadır.
+
+**Ek denemeler (önceden sabit).** Aralığın dışını görmek için arama-03'ün ayarı korunur, yalnız tümör ağırlığı 10, 12 ve 16 alınır (`ek-t10`, `ek-t12`, `ek-t16`). Bunlar da aynı ölçütle sıralamaya girer. Üç paralel deneme bu makinede (14 GB RAM, RTX 3050 Ti 4 GB) arama-02'yi OOM ile düşürdüğü için ek denemelerde aynı anda en fazla iki deneme koşar; düşen deneme kendi kaydından en fazla üç kez sürdürülür.
+
+**Gece zinciri (`gece_zinciri.py`, 25 Kasım 23:07; 26 Kasım 01:29'da güncellendi).** İlke: gereğinden fazla koşu yapılmaz, tam eğitimin süresi korunur.
+
+- *Koşullu ek denemeler.* 10, 12, 16 sırayla denenir; sıradaki yalnız öncekinin o ana kadarki en iyi pilot skorunu geçmesi durumunda koşar. ek-t10 00:33'te başladı.
+- *Mimari kararı tam eğitimden önce (önceden sabit kural).* Kaggle'daki `p2-govde` ve `p1-tohum7` kullanılır; tohum gürültüsü = |arama-03 − p1-tohum7|. P2 yalnız arama-03'ü bu gürültüden büyük farkla ve bütün P1 pilotlarının en iyisini geçerse seçilir; o zaman tam eğitim arama-03 ayarı + gövdeyle koşar. Aksi halde (Kaggle sonucu yoksa da) en iyi P1 pilotunun ayarıyla. Böylece F-T bir kez eğitilir; önceki planda P2 kazanırsa F-T ikinci kez eğitilecekti (~20 saat). Kural sahte sonuçlarla sınandı.
+- *Tam eğitim.* Bütün eğitim hastaları, en fazla 40 epoch, sabır 5, en az 8 epoch; ağırlık çürümesi yarıya iner (pilotta güçlü düzenlileştirme kayırıldığı için bir kademe yumuşatma).
+
+**Gövdeli sürüm sonucu (Kaggle, 26 Kasım 02:00).** Aynı 128/32 hastada, arama-03 ayarıyla: gövdeli sürüm 0,7138 (13. epoch; beyin MAE 0,469, ET MAE 0,958), P1 tohum tekrarı 0,7098 (7. epoch; 0,480, 0,940), arama-03 0,7093 (13. epoch; 0,464, 0,954). Tohum gürültüsü 0,0006; arama-03'ün sonucu başka tohumla da tekrarlandı. Gövdeli sürüm P1'i geçemedi, kural gereği tam eğitim P1 ile koşar; gövdeli sürüm raporda mimari karşılaştırma satırı olarak kalır. Kaggle GPU kullanımı 2,3 / 30 saat.
+
+**F-A/F-B ilk oturumu (Kaggle, 26 Kasım 08:51–20:05).**
+- Tam eğitim ayarı ek-t12'dir: tümör ağırlığı 12, kullanıcı kararıyla ek-t16 koşulmadı.
+- F-A süre sınırına 26. epoch'ta takıldı ve hâlâ iyileşiyordu: en iyi 24. epoch, seçim 0,6549.
+- F-B 11. epoch'ta erken durdu: en iyi 6. epoch, 0,7306.
+- İki yarı da 4–12. epoch'larda düzlükte kaldı. F-A bu düzlükten 13. epoch'tan sonra öğrenme oranı düştükçe çıktı; F-B'de sabır 5 bu düzlükte doldu.
+- Yarılar aynı kalitede olsun diye ikisi de erken durmasız 40 epoch'a (sabır 40) tamamlanır ve en iyi doğrulama epoch'u seçilir.
+- Sabır ve en az epoch yalnızca durma anını belirler, o ana kadarki eğitimi değiştirmez. Bu yüzden sürdürme karşılaştırması artık bu iki ayarı yok sayar; gerçek kayıtlarla sınandı.
+- Devam oturumu `brats-asama1-capraz-2` (kernel_sources ile önceki çıktı), 26 Kasım 20:20.
+- Tahmini bitiş: F-A ~02:30. F-B ~07:45'te süre sınırına gelir ve ~37. epoch'ta olur; kalan epoch'lar için kısa bir üçüncü oturum gerekir.
+- F-T yerelde sabır 5 ile sürüyor; düzlükte erken durursa aynı yolla sürdürülür.
+
+Mimari kararı zincire girdiği için geliştirme defteri 01:29'da ana deftere taşındı. Bütün yeni özellikler varsayılan olarak kapalıdır ve kapalıyken ağ eski sürümle bit düzeyinde aynıdır.
+
 ## Koşular
 
-| Koşu | İçerik | Yer | Tarih |
+Hız ölçümleri: yerelde (RTX 3050 Ti) tam eğitim adımı 0,575 sn, epoch yaklaşık 38 dakika; Kaggle T4'te adım 0,61 sn, pilot epoch'u 7 dakika (25 Kasım, iki GPU aynı tohumla aynı sonucu verdi). Kaggle GPU kotası haftada 30 saattir, 28 Kasım 03:00'te yenilenir.
+
+| Koşu | İçerik | Yer | Durum / tarih |
 |---|---|---|---|
-| P1 · Pilot, dinamik kayıp | Mevcut doğrusal yama katmanı + kopyasız çıkış + dinamik kayıp. 128 eğitim, 32 doğrulama hastası | Colab | 25 Kasım akşamı |
-| P2 · Pilot, dinamik kayıp + CNN gövdesi | P1 + CNN gövdesi, aynı hastalar ve tohum | Colab, P1 ile paralel | 25 Kasım akşamı |
-| Seçim | P1, P2 ve yerel MLP aynı doğrulama hastalarında. Kazanan seçim ölçütüyle belirlenir | Yerel | 26 Kasım |
-| F-A, F-B · Çapraz tam eğitim | Kazanan yapılandırma, eğitim hastalarının iki yarısında ayrı ayrı (hasta düzeyinde, tohum 42, ET oranı dengeli) | Colab | 27–28 Kasım |
-| F-T · Tam model (isteğe bağlı) | Bütün eğitim hastalarında. Raporun 28 koşul tablosu ve h_m deneyi için | Colab | Süre kalırsa 29 Kasım |
+| Rastgele arama + ek denemeler | 12 + koşullu en fazla 3 pilot, P1 mimarisi, 128 eğitim / 32 doğrulama hastası | Yerel | 26 Kasım ~04:30–08:30 biter |
+| F-T · Tam model | Kazanan ayar (P1), bütün eğitim hastaları, sonunda 185 çekimde 28 koşul taraması. Raporun 28 koşul tablosu ve h_m deneyi için; Aşama 2 paketini beklemez | Yerel | Zincir başlatır (~04:30–08:30), ~15–20 saat |
+| P2 · Pilot, CNN gövdesi | arama-03 ayarı + CNN gövdesi, aynı hastalar ve tohum (`p2-govde`) | Kaggle GPU 0 | 25 Kasım 23:50 başladı, ~2 saat |
+| P1 tohum tekrarı | arama-03 ayarı, yalnız tohum 7 (`p1-tohum7`). P1–P2 farkı ancak tohum gürültüsünden büyükse anlamlı sayılır | Kaggle GPU 1 | P2 ile aynı oturumda |
+| Yerel MLP referansı | 16 yerel öznitelikli küçük MLP (alt bölge, 3³ ve 5³ komşuluk ortalamaları, yerel std, konum), 28 koşulun her biri için ayrı, 150 eğitim çekiminde eğitilir, 185 doğrulama çekiminde ölçülür. Kabul ölçütü 1'in referansı. Ön ölçüm yalnız dört koşuldaydı | Kaggle CPU (GPU kotası harcamaz) | 26 Kasım |
+| 185 teyidi | Ertelendi: gövdeli sürüm elendi ve tohum tekrarı arama-03'ü doğruladı (0,7098 / 0,7093). Kaggle GPU'ları F-A/F-B'de; gerekirse 28 Kasım'da en iyi iki P1 adayıyla | Kaggle | — |
+| Seçim | Gövdeli sürüm ile P1, gece zincirinin önceden sabit kuralıyla (26 Kasım 02:00: P1) | — | Tamam |
+| F-A, F-B · Çapraz tam eğitim | F-T ile aynı ayar, eğitim hastalarının iki yarısında ayrı ayrı (hasta düzeyinde, tohum 42, ET oranı dengeli), aynı anda iki T4'te; eğitim sonrası 28 koşul taraması kapalı. Aşama 2'nin çıktı paketi bunlardan üretilir. Duman testi 26 Kasım 02:10'da geçti | Kaggle | Zincir başlatır (~04:30–08:30), ~11 saat; ~16:00–19:30 biter |
+| (kaldırıldı) F-T(P2) | Mimari kararı artık F-T başlamadan veriliyor; F-T bir kez eğitilir | — | — |
+
+**Koşulardan önce yazılacak kod (26 Kasım sabahı).** Her biri T8 duman testinden ve eski koşularla bit düzeyinde aynılık denetiminden geçer.
+
+1. **CNN gövdesi (25 Kasım gece, tamam).** `govde: true` ile açılır (Son biçim, madde 1). Gövdenin ikinci girdi kanalı sekansın kendi beyin maskesidir, görüntü maskeyle çarpılarak girer. CPU sınamaları: kapalıyken ağırlıklar ve μ, s, h eski sürümle bit düzeyinde aynı; açıkken bütün gradyanlar sonlu; maske dışına ve düşürülen yamaya konan gürültü çıktıyı değiştirmiyor; kayıttan yeniden kurulan ağ aynı çıktıyı veriyor. Parametre sayısı 3,32 M'den 2,60 M'ye iner (gövde 0,32 M, eski yama katmanı 1,05 M). `GOVDE` kayda yalnız açıkken yazılır, eski kayıtlar ve sürdürme değişmez. Ayrıca `tohum` anahtarı eklendi (verilmezse 42).
+2. **Değerlendirme modu (25 Kasım gece, tamam; canlı sınama 185 teyidinde).** Biten bir pilot kendi ayarıyla ve `tum_dogrulama: true` ile yeniden çalıştırılır. Sürdürme karşılaştırması `tum_dogrulama`'yı yok sayar (eğitimi değiştirmez), eğitim adımı kalmadığından koşu doğrudan 185 doğrulama çekiminde 28 koşul taramasına geçer; kopya testi aynı süreçte `ASAMA1_KOPYA_TESTI` ile çalışır. Sınama arama-03'ün gerçek kaydıyla: `tum_dogrulama` farkı kabul edildi; lr, `GOVDE` ve hasta listesi farkı reddedildi. Hazırlık betiği `degerlendirme_hazirla.py` (Kaggle kopyasında) pilot kayıtlarını ve ayarları kod veri setine koyar.
+3. **Yarım bölme (25 Kasım gece, tamam).** `yari: "A"/"B"` yalnız kendi dizini `capraz-A`/`capraz-B` ile kullanılır; aynı makinede aynı anda koşan iki yarı ortak tabloları birbirinin üzerine yazmaz. ET'li ve ET'siz eğitim hastaları ayrı ayrı tohum 42 ile karıştırılıp sırayla A ve B'ye verilir; `yari-bolmesi.csv` yazılır, iki yarıda ortak hasta varsa koşu durur (T2). Ortak geometri bütün eğitim hastalarından gelir (önbellek aynı kalır); atlas ve eğitim referansları yalnız yarının çekimlerinden kurulur. Gerçek bölmeyle sınama: A 397 hasta / 440 çekim, B 396 / 438, ikisinde de 386 ET'li hasta; yarılar ayrık ve bütün eğitim hastalarını kapsıyor.
+4. **Kaggle'da oturumlar arası sürdürme (25 Kasım gece, tamam).** F-A ve F-B yarım veride epoch başına ~25 dakika sürer; 25 epoch ~10,5 saattir, 12 saatlik oturum sınırına yakındır. Kosucu koşuları `sure_saat` (varsayılan 11,25) dolunca kendisi durdurur, oturum düzgün biter (defter her 100 adımda ara kayıt yazar, kayıp en fazla ~1 dakika). Sonraki oturumun çekirdeği öncekinin çıktısını `kernel_sources` ile alır, kosucu önceki sonuçları çalışma alanına kopyalar ve koşu `son.pt`'den sürer. Kosucu ayrıca GPU başına kuyruk ve görev başına ortam değişkeni destekler. Yerel benzetimle sınandı: kuyruk dağılımı, ortam aktarımı, önceki oturumdan sürdürme ve süre sınırında durdurma doğru çalıştı.
+5. **Tümör sondası.** h_m'den gradyansız doğrusal sondayla ET, NCR ve ED payı; eğitim hastalarında öğrenilir, doğrulamada ölçülür. CPU'da çalışabilir.
+6. **Çıktı paketi.** "Aşama 2'ye teslim" bölümündeki biçimde ve çapraz üretimle μ, σ, U_m dosyaları.
+7. **Yerel MLP betiği.** Ön ölçümdeki tek seferlik betik (`agirlik_tavani_nll.py`, depoda değildi) 28 koşula genişletilip depoya alınır.
+
+Geliştirme, gece koşularını bozmamak için Kaggle kod kopyasında (`~/kaggle-yukleme/kod`) yapılır. Ana deftere F-T(P1) başladıktan sonra taşınır; o ana kadar başlayan koşular değişmemiş defteri okur.
+
+## Takvim
+
+| Gün | Yerel | Kaggle | Kod |
+|---|---|---|---|
+| 25 Kasım gece | Arama + ek denemeler | Hız testi (tamam) | — |
+| 26 Kasım | Ek denemeler biter; F-T başlar | F-A + F-B (gündüz, ~11 saat) | Çıktı paketi kodu (madde 6); akşam paket üretilir, Aşama 2 başlar |
+| 27 Kasım | F-T biter, 28 koşul tablosu | Aşama 2 | Koşu sonrası ölçümler (kopya testi, aşırı uyum, kalibrasyon, F-A − F-B farkı); yerel MLP (madde 7) |
+| 28 Kasım | Tümör sondası; kabul ölçütleri tablosu | Kota yenilenir (30 saat); Aşama 2 | — |
+| 29 Kasım | Tampon; A kısmı raporu taslağı | — | — |
 
 ## Koşu sonrası ölçümler
 
@@ -154,10 +207,12 @@ Her çekim ve her test görünümü için bir `.pt` dosyası (mevcut `tahmini_ka
 
 **Çapraz üretim.** Aşama 2'nin eğitim hastalarında girdi, o hastayı görmemiş modelden gelir (A yarısı için F-B, B yarısı için F-A). Doğrulama ve test hastalarında μ iki modelin ortalaması, σ iki Gauss karışımının standart sapmasıdır. h_m iki modelde farklı gizil uzaylarda olduğundan çapraz üretimde verilmez. h_m yalnız F-T'den ek deney olarak ve kayma uyarısıyla kullanılabilir.
 
-## Colab uyumu
+## Kaggle uyumu
 
-- **Zip'siz önbellek modu (25 Kasım, hazır).** Defter 17 GB'lık zip'i yalnız arşiv üyelerinin adı, CRC'si ve boyutu için kullanıyordu. Zip varken bu bilgi `veri/onbellek/arsiv-manifesti.json`'a yazılır, zip yokken buradan okunur. Önbellek ve zip yolları `ASAMA1_ONBELLEK` ve `ASAMA1_KAYNAK` ortam değişkenleriyle değiştirilir. Zip'li ve zip'siz çalıştırma aynı çekim listesini (1251), bölmeyi, envanteri, veri imzasını ve hacimleri verdi. Colab'a önbellek klasörü (3,3 GB; 1063 eğitim ve doğrulama çekimi, uzman maskeleri dahil), envanter ve manifest gider. Test maskeleri önbellekte yoktur.
-- CLI'dan Drive bağlanamadı (izin penceresi açılamıyor). Kalıcı depo bu bilgisayardır: veri her oturumun başında tek arşiv olarak yüklenir (~3,2 MB/s; tam önbellek ~17 dk, pilot alt kümesi ~5 dk), kayıtlar birkaç dakikada bir buraya indirilir.
-- Kaynak koruması (`kaynak_kontrolu`) yerel sıcaklık sensörü veya `systemd` yoksa yalnız bellek denetimi yapar.
-- Her koşu kesintiden kaldığı yerden sürer (`son.pt`, mevcut yapı). Checkpoint'ler Drive'a yazılır.
-- Ücretsiz Colab genelde tek eşzamanlı GPU oturumuna izin verir. P1 ve P2'nin paralel koşması için ikinci oturumun açılabildiği önceden denetlenir. Açılamazsa P2 önce koşar.
+Colab yerine Kaggle kullanılır: iki T4 aynı anda, haftada 30 GPU saati ve CLI ile tam otomasyon.
+
+- **Zip'siz önbellek modu (25 Kasım, hazır).** Defter 17 GB'lık zip'i yalnız arşiv üyelerinin adı, CRC'si ve boyutu için kullanıyordu. Zip varken bu bilgi `veri/onbellek/arsiv-manifesti.json`'a yazılır, zip yokken buradan okunur. Önbellek ve zip yolları `ASAMA1_ONBELLEK` ve `ASAMA1_KAYNAK` ortam değişkenleriyle değiştirilir. Zip'li ve zip'siz çalıştırma aynı çekim listesini (1251), bölmeyi, envanteri, veri imzasını ve hacimleri verdi. Test maskeleri önbellekte yoktur.
+- **Veri setleri (gizli).** `brats-asama1-onbellek`: önbellek tek dosya `onbellek.paket` (düz tar, 3,5 GB; 1063 eğitim ve doğrulama çekimi, uzman maskeleri dahil). Uzantı bilerek `.tar` değildir: Kaggle `.tar`'ı ve içindeki `.pt.gz` dosyalarını açıp defterin okuyamadığı klasörlere çeviriyordu. `brats-asama1-kod`: defter, `gpu_pilotu.py`, `gorev.json`, `ayar/` ve pilot referansları; klasörler `--dir-mode zip` ile yüklenir.
+- **Çekirdek.** `kaggle_kosucu.py`, `gorev.json`'daki her ayarı ayrı bir T4'te aynı anda koşturur; GPU yoksa açık hatayla durur. Sıcaklık beklemesi kapalıdır (`ASAMA1_SOGUMA=0`). GPU ve internet için hesapta telefon doğrulaması gerekir (25 Kasım'da yapıldı); doğrulama olmadan çekirdek sessizce CPU imajında başlıyordu.
+- **Sürüm farkı.** Kaggle'daki yeni nibabel, liste biçimli afin matrisini kabul etmiyordu; defterde `np.asarray` ile düzeltildi. Geometri kimliği değişmedi.
+- Her koşu kesintiden kaldığı yerden sürer (`son.pt`). Oturumlar arası sürdürme, kod listesindeki madde 4'tür.
