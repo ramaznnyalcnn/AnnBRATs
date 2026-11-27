@@ -66,7 +66,45 @@ def sha256(yol):
     return imza.hexdigest()
 
 
-6666666        if c in ag.egitim_cekimleri:
+def kaynak_atamasi(o, modeller):
+    """Çekim → tahmin üretecek model adları. Sızıntı denetimleri burada; biri tutmazsa üretim başlamaz."""
+    bolum, hasta = o["bolum"], o["hasta"]
+    egitim = {c for c in o["cekimler"] if bolum[c] == "egitim"}
+    gordu = {ad: set(ag.egitim_cekimleri) for ad, ag in modeller.items()}
+    imza = o["veri_bolme_imzasi"]()
+    for ad, ag in modeller.items():
+        if ag.veri_bolme_ozeti != imza:
+            raise ValueError(f"P1: {ad} başka bir veri bölmesiyle eğitilmiş.")
+        if not gordu[ad] <= egitim:
+            raise ValueError(f"P2: {ad} eğitim dışı çekim görmüş: {sorted(gordu[ad] - egitim)[:3]}")
+    a, b = gordu["F-A"], gordu["F-B"]
+    if a & b or {hasta[c] for c in a} & {hasta[c] for c in b}:
+        raise ValueError("P3: iki yarı çekim ya da hasta paylaşıyor.")
+    if a | b != egitim:
+        raise ValueError(f"P4: {len(egitim - a - b)} eğitim çekimi hiçbir yarıda değil.")
+    atama = {}
+    for c in o["cekimler"]:
+        if bolum[c] == "egitim":
+            atama[c] = ("F-B",) if c in a else ("F-A",)
+        else:
+            atama[c] = ("F-A", "F-B")
+    return atama
+
+
+def cekim_paketi(o, c, modeller, adlar):
+    """Bir çekimin bütün görünümlerindeki tahminleri tek sözlükte topla (CPU, float16)."""
+    torch, SEK = o["torch"], o["SEKANSLAR"]
+    izgaraya, bolge_ortalamalari, ESIK = o["izgaraya"], o["bolge_ortalamalari"], o["ESIK"]
+    acik_ort, acik_gec = [], []
+    for s in SEK:
+        x, m = o["normalize_sekans"](c, s)
+        deger, oran = bolge_ortalamalari(x, m)
+        acik_ort.append(izgaraya(deger)[0, 0])
+        acik_gec.append(izgaraya((oran > ESIK).float())[0, 0] > 0.5)
+    tahminler = {}
+    for ad in adlar:
+        ag = modeller[ad]
+        if c in ag.egitim_cekimleri:
             raise AssertionError(f"P5: {c} kendi eğitimini görmüş {ad} modelinden tahmin alıyor.")
         tahminler[ad] = {}
         for gizli in o["gorunumler"](c):

@@ -2,8 +2,9 @@
 
 Girdi veri setleri:
   brats-asama1-onbellek  onbellek.paket (Aşama 1 ile aynı: eğitim ve doğrulama hacimleri, manifest, envanter)
-  brats-asama2-paket     düz klasör: manifest.json ve çekim başına bir .pt (sabit bağlantılarla hazırlanır, açılmaz,
-                         salt okunur kullanılır). Eski biçim asama2-paket.paket (tar) de kabul edilir.
+  brats-asama2-paket     asama2-paket.paket (tar): manifest.json ve çekim başına bir .pt. Kaggle bir veri setinde
+                         en çok 1000 dosya kabul ettiği için 1251 çekim tek arşivde yüklenir. Girdide düz bir paket
+                         klasörü (manifest.json yanında çekimler) varsa arşiv yerine o salt okunur kullanılır.
   brats-asama2-kod       A-asama1.ipynb, asama2_*.py, gorev.json
 
 gorev.json: {"isler": [{"ad": "B", "komut": ["asama2_egitim.py", "--model", "B", "--paket", "{PAKET}",
@@ -93,7 +94,7 @@ def main():
     if os.getenv("ASAMA2_VERI"):
         veri = Path(os.environ["ASAMA2_VERI"]).expanduser()
     elif GIRDI == Path("/kaggle/input"):
-        veri = gecici_disk(8) / "veri"
+        veri = gecici_disk(14) / "veri"  # önbellek ~3,5 GB + paket ~7,2 GB, açılmış
     else:  # yerelde /tmp çoğu zaman RAM'dedir; açılan veri çalışma klasöründe kalsın
         veri = CALISMA / "veri"
     veri.mkdir(parents=True, exist_ok=True)
