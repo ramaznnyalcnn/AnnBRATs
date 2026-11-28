@@ -1,0 +1,136 @@
+# Aşama 3: sekans uzmanları ve hibrit model (plan ve durum, 29 Kasım 2026)
+
+Bu belge Aşama 2'den sonra varılan sonucu, Aşama 3'ün planını ve şu ana kadarki sonuçları özetliyor. Hibrit modelin
+mimari ve kayıp ayrıntıları `asama3-hibrit-tasarim.md` dosyasında, ilk uzmanın (T1) planı ise
+`asama3-t1-uzman-plani.md` dosyasında.
+
+Bütün sayılar **doğrulama setinde** (185 çekim, 170 hasta). En iyi epoch'lar da bu sette seçildiği için sonuçlar
+biraz iyimser. Kilitli test (188 çekim) en sonda bir kez kullanılacak.
+
+## 1. Aşama 2'den çıkan sonuç
+
+| Model | En iyi epoch | Doğrulama ort. (eğitim sırasında, TTA'sız) | 15 kombinasyon, TTA-8 |
+|---|---|---|---|
+| B (Kaggle) | 77 | 0.7558 (WT .841 / TC .767 / ET .660) | 0.752 |
+| B-mu (Kaggle) | 78 | 0.7264 | 0.716 |
+| B-mu-sigma (yerel) | 80 | 0.7301 | 0.718 |
+| **B-devam** (B'nin sürdürülmesi, lr 0.002, sabır 13) | 110 | **0.7636** | ölçülecek |
+
+**Aşama 1 net katkı sağlamadı.** Gözlemlerimiz:
+- μ, 32³ ızgarada kaba bir bölgesel ortalama. Tümörün sınırı ve iç yapısı hakkında bilgi taşımıyor.
+- B, gizli sekans olmayan durumda bile (μ gerçek değerine eşitken) en iyi model. Yani μ kanalı modelin dikkatini dağıtıyor.
+- Kâhin ablasyonu (gizli μ = gerçek bölgesel ortalama) B-mu'ya yalnız +0.021 kazandırıyor ve B-mu yine B'nin altında kalıyor. Yani Aşama 1 kusursuz olsaydı da yetmeyecekti.
+- B-mu-sigma, σ'yı yalnızca "bu sekans gizli" işareti olarak kullanıyor.
+- Doz–yanıt: Aşama 1 hatası ile Dice kazancı arasındaki sıra korelasyonu ≈ 0.
+
+**En büyük kayıp tek sekans durumunda.** B (e77), yalnız tek sekans verildiğinde (TTA-8, hasta düzeyinde):
+
+| Sadece… | B | B-mu | B-mu-sigma |
+|---|---|---|---|
+| T1 | 0.582 | 0.485 | 0.506 |
+| T2 | 0.651 | 0.588 | 0.599 |
+| FLAIR | 0.685 | 0.636 | 0.633 |
+| T1c | 0.774 | 0.753 | 0.746 |
+
+## 2. Fikir
+
+Eksik sekansı tahmin etmeye çalışmak yerine **her sekansı ayrı ele almak**:
+1. **Dört uzman** (U1 T1, U2 T2, U3 FLAIR, U4 T1c). Her biri yalnız kendi sekansıyla segmentasyon yapmayı öğreniyor.
+2. **Hibrit model.** Uzmanların kodlayıcılarını ve B'yi tek bir modelde birleştiriyor; 15 kombinasyonun hepsinde çalışıyor.
+
+2024–2026'nın yüksek skorlu yöntemleri de aynı yolda: sekans başına kodlayıcı, eksik sekansı maskeleyen birleştirme ve
+sekans başına yardımcı kayıp (mmFormer, ShaSpec, UniME, LASSNet). Kaynaklar tasarım belgesinde.
+
+## 3. Uzmanlar (U1–U4)
+
+- **Başlangıç:** B-devam e110. Girdi B'nin 8 kanalı; yalnız kendi sekansı dolu, erişim maskesi sabit.
+- **Eğitim:** 878 eğitim çekiminin hepsi, her örnekte diğer üç sekans gizli. Ayarlar:
+  - SGD Nesterov, lr 0.002 (poly),
+  - en fazla 40 epoch, sabır 10.
+- **Model seçimi:** doğrulamada, aynı tek sekans görünümüyle.
+- **Ölçüm:** yalnız o sekans açıkken TTA-8. B-devam ile hasta düzeyinde eşleştirilmiş önyüklemeyle kıyaslanır. B-devam ile ağırlıklı karışımlar (0.25 / 0.5 / 0.75) da ölçülür.
+- **Çapraz eğitim yapılmadı.** Uzmanlar B-devam'dan başladığı için yarılara bölünemezler (B bütün eğitim setini gördü).
+  - Buna gerek de yok: uzmanların çıktısı başka bir modele hazır girdi olarak verilmiyor (Aşama 1'deki μ gibi). Hibrit, kodlayıcıları parça olarak alıp uçtan uca yeniden eğitiyor.
+  - Bu yüzden `asama3-t1-uzman-plani.md`'deki U1-A/U1-B adımı atlandı.
+
+### Sonuçlar: yalnız tek sekans verildiğinde (TTA-8, 170 hasta)
+
+| Sadece… | B-devam | Uzman | Fark [%95 GA] | En iyi karışım |
+|---|---|---|---|---|
+| T1 | 0.600 (WT .738 / TC .624 / ET .438) | **0.653** (WT .789 / TC .674 / ET .497), U1 e23 | +0.053 [+0.040, +0.067] | 0.651 (w = 0.75) |
+| T2 | 0.662 (WT .842 / TC .658 / ET .487) | **0.711** (WT .865 / TC .713 / ET .556), U2 e36 | +0.049 [+0.037, +0.062] | 0.710 (w = 0.75) |
+| FLAIR | 0.692 (WT .891 / TC .680 / ET .505) | **0.722** (WT .902 / TC .718 / ET .548), U3 e32 | +0.030 [+0.022, +0.039] | 0.719 (w = 0.75) |
+| T1c | — | U4 eğitimde | — | — |
+
+- Üç uzman da genel modeli açık farkla geçiyor (hepsinde p < 0.0001).
+- Kazanç en çok ET'de: +0.059, +0.069 ve +0.043.
+- B-devam ile karıştırmak hiçbir oranda uzmanı geçmiyor. Tek sekans durumunda genel model uzmana yeni bilgi katmıyor.
+- Uzmanlaşmanın getirisi (+0.03–0.05), B'yi 30 epoch daha eğitmenin tek sekansta getirdiğinin (+0.01–0.02) yaklaşık 3 katı.
+
+## 4. Hibrit model
+
+Ayrıntılar `asama3-hibrit-tasarim.md` dosyasında. Kısaca:
+
+```
+T1    → U1 kodlayıcısı ─┐
+T1c   → U4 kodlayıcısı ─┤   5 seviyenin her birinde:
+T2    → U2 kodlayıcısı ─┼─→ maskeli ortalama → erişim kapısı → B-devam çözücüsü → WT/TC/ET
+FLAIR → U3 kodlayıcısı ─┤   darboğazda: sekanslar arası dikkat (sıfırdan başlayan artık)
+eldekilerin hepsi → B-devam kodlayıcısı ─┘   (yalnız U-Hibrit-B'de; ortalamaya her zaman açık üye)
+```
+
+- **Birleştirme:** F = (Σ a_m F_m + F_B) / (Σ a_m + 1). Burada a_m, sekans varsa 1, yoksa 0. B kolu olmayan sürümde F_B terimi ve +1 yok.
+- **Kayıp:** `L = L_seg(birleşik) + 1.0 · L_seg(yardımcı) + 0.2 · Tversky_ET(α 0.3, β 0.7) + 0.2 · BCE(birleşik, sg(4 sekanslı tahmin))`. Terimler:
+  - **L_seg:** derin gözetimli Dice + BCE.
+  - **Yardımcı:** her örnekte eldeki sekanslardan rastgele biri tek başına aynı çözücüden geçirilir, B'siz.
+  - **Tutarlılık:** iki adımda bir hesaplanır.
+- **Eğitim:**
+  - İlk 3 epoch kodlayıcılar donuk.
+  - Sonra kodlayıcıların lr'si çözücününkinin ¼'ü.
+  - SGD, poly lr, en fazla 100 epoch, sabır 10.
+  - Gizleme dağılımı Aşama 2 ile aynı.
+- **Kaggle (T4 × 2, yığın 2):**
+  - GPU0'da **U-Hibrit-B** (B kollu, ana aday), GPU1'de **U-Hibrit** (B'siz, kıyas). İkisi aynı oturumda koşuyor.
+  - Oturumlar kalan haftalık kotaya göre zincirleniyor ve her oturum `son.pt`'den sürüyor.
+- **Başlangıç noktası:** "uzmanların ortalaması + B çözücüsü". 2 çekimlik denemede doğrulama 0.838.
+
+## 5. Sonraki adımlar
+
+1. U4 (T1c) eğitimini ve ölçümünü bitirmek. Ardından hibrit eğitimi Kaggle'da otomatik başlıyor.
+2. **15 kombinasyonun hepsinde TTA-8 ölçümü.** Kıyaslanacaklar:
+   - U-Hibrit-B,
+   - U-Hibrit,
+   - B-devam,
+   - yönlendirme kuralı: tek sekans varsa o sekansın uzmanı, diğer durumlarda hibrit.
+   
+   Hasta düzeyinde önyükleme ve Holm düzeltmesi uygulanacak.
+3. Ablasyonlar: yardımcı kayıp yok, Tversky yok, tutarlılık yok, kapı yok.
+4. **Kilitli test:** bir kez, doğrulamada seçilmiş model ve eşiklerle. BraTS zip'i gerekiyor.
+5. **Bilinen sınır, ET'nin çözünürlüğü:**
+   - 243 mm'lik küp 128³'e indiriliyor (1.9 mm voksel). ET çoğu hastada 1–2 voksel kalınlığında: tek voksellik aşındırmada yalnız %7'si (medyan) kalıyor.
+   - Bu kayıp ağırlıklarla geri kazanılamaz. Özgün çözünürlükte bir aşama (ör. ET için yerel iyileştirme) ileride değerlendirilebilir.
+
+## 6. Dosyalar ve çalıştırma
+
+| Yol | İçerik |
+|---|---|
+| `codebase/asama3_uzman.py` | `egit`: tek sekans uzmanı eğitimi; `olc`: tek sekans TTA-8 ölçümü, önyükleme, karışımlar |
+| `codebase/asama3_hibrit.py` | U-Hibrit modeli ve eğitimi (`genel: true` → B kolu) |
+| `codebase/kaggle-hibrit/` | Hibrit için Kaggle koşucusu, görev dosyası ve çekirdek ayarı |
+
+```bash
+# Uzman (ör. T1), B-devam'dan
+python asama3_uzman.py egit --acik t1n --paket $PAKET --cikti sonuclar/asama3/U1-tam \
+  --baslangic sonuclar/asama2/B-devam/en_iyi.pt --ayar '{"epoch": 40}'
+# Ölçüm: yalnız T1, B-devam ile kıyas ve karışımlar
+python asama3_uzman.py olc --acik t1n --paket $PAKET --cikti sonuclar/asama3/olcum-t1n \
+  --modeller sonuclar/asama2/B-devam sonuclar/asama3/U1-tam --karisim
+# Hibrit (kodlayıcı sırası t1n t1c t2w t2f)
+python asama3_hibrit.py --paket $PAKET --cikti sonuclar/asama3/U-Hibrit-B \
+  --kodlayicilar sonuclar/asama3/U1-tam sonuclar/asama3/U4-tam sonuclar/asama3/U2-tam sonuclar/asama3/U3-tam \
+  --cozucu sonuclar/asama2/B-devam/en_iyi.pt --ayar '{"yigin": 2, "genel": true}'
+```
+
+**Ağırlıklar:**
+- Uzmanların ve B-devam'ın ağırlıkları repoda değil, özel Kaggle veri setinde: `ayeglpekgz/brats-asama3-hibrit-girdi`.
+- Aşama 3 kodu, Aşama 2 modüllerinin (`asama2_veri`, `asama2_model`, `asama2_egitim`) yalnız ortak işlevlerini kullanıyor.
