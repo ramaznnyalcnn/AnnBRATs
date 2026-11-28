@@ -6,8 +6,10 @@ Ders projesi (Yapay Sinir Ağları). İki aşama:
    transformer (`codebase/A-asama1.ipynb`).
 2. **Aşama 2:** Düz bir 3B U-Net ile segmentasyon; üç model aynı ayarla karşılaştırılır: B (yalnız açık sekanslar),
    B-mu (+ μ), B-mu-sigma (+ μ ve σ).
+3. **Aşama 3:** Aşama 1 net katkı sağlamadı. Yerine her sekans için ayrı bir uzman (U1–U4) eğitiliyor. Ardından
+   uzmanların kodlayıcıları ve B, tek bir hibrit modelde birleştiriliyor (`asama3-plani.md`).
 
-Soru: Aşama 1'in tahmini, eksik sekanslı segmentasyona net katkı sağlıyor mu?
+Soru: Aşama 1'in tahmini, eksik sekanslı segmentasyona net katkı sağlıyor mu? (Cevap: hayır; bkz. `asama3-plani.md` §1.)
 
 ## Dosyalar
 
@@ -21,6 +23,10 @@ Soru: Aşama 1'in tahmini, eksik sekanslı segmentasyona net katkı sağlıyor m
 | `codebase/asama2_degerlendirme.py` | Doğrulama, eşik seçimi, karşılaştırma, ablasyonlar, kilitli test |
 | `codebase/kaggle_asama2.py` | Kaggle ve yerel GPU koşucusu |
 | `codebase/KURULUM.md` | Yerel GPU'da kurulum ve çalıştırma |
+| `asama3-plani.md` | Aşama 3 planı, uzman sonuçları ve sonraki adımlar |
+| `asama3-hibrit-tasarim.md`, `asama3-t1-uzman-plani.md` | Hibrit tasarımı (literatür, kayıp) ve ilk uzmanın planı |
+| `codebase/asama3_uzman.py`, `asama3_hibrit.py` | Sekans uzmanları ve hibrit model |
+| `codebase/kaggle-hibrit/` | Hibrit için Kaggle koşucusu ve görev dosyası |
 | `codebase/sonuclar/asama1-v4/tam/` | Aşama 1 tam koşularının sonuçları ve ağırlıkları |
 
 ## Veri

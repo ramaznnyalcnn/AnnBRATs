@@ -1,0 +1,11 @@
+{
+ "isler": [
+  {"ad": "U-Hibrit-B", "komut": ["asama3_hibrit.py", "--paket", "{PAKET}", "--cikti", "{SONUC}/U-Hibrit-B",
+   "--kodlayicilar", "{KOD}/U1-tam.pt", "{KOD}/U4-tam.pt", "{KOD}/U2-tam.pt", "{KOD}/U3-tam.pt",
+   "--cozucu", "{KOD}/B-devam.pt", "--ayar", "{\"yigin\": 2, \"epoch\": 100, \"genel\": true}"]},
+  {"ad": "U-Hibrit", "komut": ["asama3_hibrit.py", "--paket", "{PAKET}", "--cikti", "{SONUC}/U-Hibrit",
+   "--kodlayicilar", "{KOD}/U1-tam.pt", "{KOD}/U4-tam.pt", "{KOD}/U2-tam.pt", "{KOD}/U3-tam.pt",
+   "--cozucu", "{KOD}/B-devam.pt", "--ayar", "{\"yigin\": 2, \"epoch\": 100}"]}
+ ],
+ "sure_saat": 11.25
+}

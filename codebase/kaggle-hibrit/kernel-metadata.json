@@ -1,0 +1,19 @@
+{
+  "id": "ayeglpekgz/brats-asama3-hibrit",
+  "title": "brats-asama3-hibrit",
+  "code_file": "kaggle_asama2.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "ramaznnyalcnn/brats-asama1-onbellek",
+    "ramaznnyalcnn/brats-asama2-paket",
+    "ayeglpekgz/brats-asama3-hibrit-girdi"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
