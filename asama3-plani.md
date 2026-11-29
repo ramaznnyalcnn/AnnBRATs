@@ -60,10 +60,10 @@ sekans başına yardımcı kayıp (mmFormer, ShaSpec, UniME, LASSNet). Kaynaklar
 | T1 | 0.600 (WT .738 / TC .624 / ET .438) | **0.653** (WT .789 / TC .674 / ET .497), U1 e23 | +0.053 [+0.040, +0.067] | 0.651 (w = 0.75) |
 | T2 | 0.662 (WT .842 / TC .658 / ET .487) | **0.711** (WT .865 / TC .713 / ET .556), U2 e36 | +0.049 [+0.037, +0.062] | 0.710 (w = 0.75) |
 | FLAIR | 0.692 (WT .891 / TC .680 / ET .505) | **0.722** (WT .902 / TC .718 / ET .548), U3 e32 | +0.030 [+0.022, +0.039] | 0.719 (w = 0.75) |
-| T1c | — | U4 eğitimde | — | — |
+| T1c | 0.781 (WT .734 / TC .827 / ET .782) | **0.822** (WT .788 / TC .868 / ET .809), U4 e36 | +0.041 [+0.030, +0.052] | 0.820 (w = 0.75) |
 
-- Üç uzman da genel modeli açık farkla geçiyor (hepsinde p < 0.0001).
-- Kazanç en çok ET'de: +0.059, +0.069 ve +0.043.
+- Dört uzman da genel modeli açık farkla geçiyor (hepsinde p < 0.0001).
+- T1, T2 ve FLAIR'de kazanç en çok ET'de (+0.059, +0.069, +0.043). T1c'de ise en çok WT'de (+0.054), çünkü T1c ET'yi zaten iyi gösteriyor.
 - B-devam ile karıştırmak hiçbir oranda uzmanı geçmiyor. Tek sekans durumunda genel model uzmana yeni bilgi katmıyor.
 - Uzmanlaşmanın getirisi (+0.03–0.05), B'yi 30 epoch daha eğitmenin tek sekansta getirdiğinin (+0.01–0.02) yaklaşık 3 katı.
 
@@ -96,7 +96,7 @@ eldekilerin hepsi → B-devam kodlayıcısı ─┘   (yalnız U-Hibrit-B'de; or
 
 ## 5. Sonraki adımlar
 
-1. U4 (T1c) eğitimini ve ölçümünü bitirmek. Ardından hibrit eğitimi Kaggle'da otomatik başlıyor.
+1. ~~U4 (T1c)~~ tamam. Hibrit eğitimi 29 Kasım 02:13'te Kaggle'da başladı (`ayeglpekgz/brats-asama3-hibrit`). B kollu 2 çekimlik denemede başlangıç doğrulaması 0.882 (B'siz: 0.838).
 2. **15 kombinasyonun hepsinde TTA-8 ölçümü.** Kıyaslanacaklar:
    - U-Hibrit-B,
    - U-Hibrit,
