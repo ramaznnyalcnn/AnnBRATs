@@ -27,3 +27,12 @@ output/
 .claude/
 __pycache__/
 .ipynb_checkpoints/
+
+# Aşama 2–3: yalnız ölçüm tabloları ve eğitim geçmişleri izlenir; ağırlıklar GitHub Releases'ta (agirliklar-v1)
+!codebase/sonuclar/asama2/
+!codebase/sonuclar/asama3/
+codebase/sonuclar/asama2/**/*.pt
+codebase/sonuclar/asama3/**/*.pt
+codebase/sonuclar/asama3/bilgi-matrisi/ozellik/
+asama1-ortami/
+node_modules/

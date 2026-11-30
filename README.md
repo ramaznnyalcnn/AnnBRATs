@@ -11,6 +11,9 @@ Ders projesi (Yapay Sinir Ağları). İki aşama:
 
 Soru: Aşama 1'in tahmini, eksik sekanslı segmentasyona net katkı sağlıyor mu? (Cevap: hayır; bkz. `asama3-plani.md` §1.)
 
+**Sonuç (doğrulama, 15 kombinasyon, TTA-8):** U-Hibrit-B 78.8 Dice (genel model B-devam 76.2; +2.7 [+2.3, +3.1]),
+15 kombinasyonun hepsinde önde. Ayrıntılar: `asama3-plani.md` §5 ve `final-rapor/`.
+
 ## Dosyalar
 
 | Yol | İçerik |
@@ -30,6 +33,9 @@ Soru: Aşama 1'in tahmini, eksik sekanslı segmentasyona net katkı sağlıyor m
 | `codebase/asama3_olc15.py` | 15 kombinasyon ölçümü (TTA-8, yönlendirme, önyükleme); `--bolum test` ile kilitli test |
 | `codebase/asama3_bilgi_matrisi.py` | Ek deney: eldeki sekanslardan eksik sekansın uzman özelliklerini attention ile tahmin (28 çift) |
 | `TEST.md` | Kilitli testi çalıştırma talimatı; ağırlıklar GitHub Releases'ta (`agirliklar-v1`) |
+| `final-rapor/` | Final raporu (Word) ve onu üreten betikler (`veri_ve_sekiller.py` → `rapor.js`) |
+| `literatur-karsilastirma.md` | Aynı veri setindeki yöntemlerle karşılaştırma ve koşul farkları |
+| `codebase/sonuclar/asama2/`, `codebase/sonuclar/asama3/` | Ölçüm tabloları ve eğitim geçmişleri (ağırlıklar Releases'ta) |
 | `codebase/sonuclar/asama1-v4/tam/` | Aşama 1 tam koşularının sonuçları ve ağırlıkları |
 
 ## Veri
