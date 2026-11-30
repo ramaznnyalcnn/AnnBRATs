@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "docx": "^9.16.2",
+    "mammoth": "^1.13.0"
+  }
+}

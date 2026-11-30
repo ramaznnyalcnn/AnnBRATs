@@ -38,6 +38,8 @@ KOD_DOSYALARI = ("A-asama1.ipynb", "asama2_paket.py", "asama2_veri.py", "asama2_
                  "asama2_degerlendirme.py", "asama3_hibrit.py")
 # Oturum süresi üst sınırı (saat). İzleyici her oturumda kalan Kaggle kotasına göre bu satırı yeniden yazar.
 SURE_SAAT_UST = None
+# Görev listesinin üzerine yazılacak işler (JSON listesi). İzleyici, sonraki oturumlarda yalnız gereken işi koşturmak için yazar.
+GOREV_UST = None
 
 
 def bul(ad):
@@ -121,6 +123,9 @@ def main():
         if (kod_girdi / ad).exists():
             shutil.copy2(kod_girdi / ad, kod / ad)
     gorev = json.loads((kod_girdi / gorev_adi).read_text(encoding="utf-8"))
+    if GOREV_UST is not None:
+        gorev["isler"] = GOREV_UST
+        print("Görev listesi oturuma özel:", [i["ad"] for i in GOREV_UST], flush=True)
     sonuc_dizini = kod / "sonuclar" / "asama2"
     sonuc_dizini.mkdir(parents=True, exist_ok=True)
     sure_saat = float(gorev.get("sure_saat", 11.25))

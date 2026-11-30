@@ -1,4 +1,4 @@
-# Aşama 3: sekans uzmanları ve hibrit model (plan ve durum, 29 Kasım 2026)
+# Aşama 3: sekans uzmanları ve hibrit model (plan ve sonuçlar, 1 Aralık 2026)
 
 Bu belge Aşama 2'den sonra varılan sonucu, Aşama 3'ün planını ve şu ana kadarki sonuçları özetliyor. Hibrit modelin
 mimari ve kayıp ayrıntıları `asama3-hibrit-tasarim.md` dosyasında, ilk uzmanın (T1) planı ise
@@ -14,7 +14,7 @@ biraz iyimser. Kilitli test (188 çekim) en sonda bir kez kullanılacak.
 | B (Kaggle) | 77 | 0.7558 (WT .841 / TC .767 / ET .660) | 0.752 |
 | B-mu (Kaggle) | 78 | 0.7264 | 0.716 |
 | B-mu-sigma (yerel) | 80 | 0.7301 | 0.718 |
-| **B-devam** (B'nin sürdürülmesi, lr 0.002, sabır 13) | 110 | **0.7636** | ölçülecek |
+| **B-devam** (B'nin sürdürülmesi, lr 0.002, sabır 13) | 110 | **0.7636** | 0.762 |
 
 **Aşama 1 net katkı sağlamadı.** Gözlemlerimiz:
 - μ, 32³ ızgarada kaba bir bölgesel ortalama. Tümörün sınırı ve iç yapısı hakkında bilgi taşımıyor.
@@ -94,21 +94,42 @@ eldekilerin hepsi → B-devam kodlayıcısı ─┘   (yalnız U-Hibrit-B'de; or
   - Oturumlar kalan haftalık kotaya göre zincirleniyor ve her oturum `son.pt`'den sürüyor.
 - **Başlangıç noktası:** "uzmanların ortalaması + B çözücüsü". 2 çekimlik denemede doğrulama 0.838.
 
-## 5. Sonraki adımlar
+## 5. Sonuçlar (30 Kasım 2026)
 
-1. ~~U4 (T1c)~~ tamam. Hibrit eğitimi 29 Kasım 02:13'te Kaggle'da başladı (`ayeglpekgz/brats-asama3-hibrit`). B kollu 2 çekimlik denemede başlangıç doğrulaması 0.882 (B'siz: 0.838).
-2. **15 kombinasyonun hepsinde TTA-8 ölçümü.** Kıyaslanacaklar:
-   - U-Hibrit-B,
-   - U-Hibrit,
-   - B-devam,
-   - yönlendirme kuralı: tek sekans varsa o sekansın uzmanı, diğer durumlarda hibrit.
-   
-   Hasta düzeyinde önyükleme ve Holm düzeltmesi uygulanacak.
-3. Ablasyonlar: yardımcı kayıp yok, Tversky yok, tutarlılık yok, kapı yok.
-4. **Kilitli test:** bir kez, doğrulamada seçilmiş model ve eşiklerle. BraTS zip'i gerekiyor.
-5. **Bilinen sınır, ET'nin çözünürlüğü:**
-   - 243 mm'lik küp 128³'e indiriliyor (1.9 mm voksel). ET çoğu hastada 1–2 voksel kalınlığında: tek voksellik aşındırmada yalnız %7'si (medyan) kalıyor.
-   - Bu kayıp ağırlıklarla geri kazanılamaz. Özgün çözünürlükte bir aşama (ör. ET için yerel iyileştirme) ileride değerlendirilebilir.
+**Eğitim:** U-Hibrit (B kolsuz) 26. epoch'ta zirve yapıp sabırla durdu (0.781). U-Hibrit-B sabırsız 100 epoch'a
+kadar eğitildi; en iyi 70. epoch (0.791), 80–100 arası 0.785–0.790'da düz.
+
+**15 kombinasyon, TTA-8, 170 hasta** (`codebase/sonuclar/asama3/olcum15-*`):
+
+| | B-devam | U-Hibrit (e26) | **U-Hibrit-B (e70)** | Yönlendirme |
+|---|---|---|---|---|
+| 1 sekans | 68.4 | 71.6 | **72.3** | 72.7 |
+| 2 sekans | 76.2 | 78.1 | **79.1** | 79.1 |
+| 3 sekans | 81.5 | 82.2 | **83.1** | 83.1 |
+| 4 sekans | 85.4 | 85.5 | **86.3** | 86.3 |
+| **15 kombinasyon** | 76.2 | 78.0 (+1.8) | **78.8 (+2.7 [+2.3, +3.1])** | 78.9 |
+| WT / TC / ET | 85.3 / 77.2 / 65.9 | 86.7 / 79.0 / 68.2 | 87.0 / 80.1 / 69.4 | 87.2 / 80.2 / 69.4 |
+
+- U-Hibrit-B, 15 kombinasyonun hepsinde B-devam'dan yüksek. Yönlendirme = tek sekansta uzman, diğerlerinde hibrit.
+- Literatürle karşılaştırma: `literatur-karsilastirma.md` ve final raporu §6. RFNet/mmFormer (77–78) üzerinde, en
+  iyilerin (UniME, IM-Fuse, LASSNet; ~83) ~4 puan altında (doğrulama, 1.9 mm; makaleler test, 1 mm).
+- Uyarı: U-Hibrit-B'nin U-Hibrit'e üstünlüğünün bir kısmı daha uzun eğitimden gelebilir (70'e karşı 26 epoch).
+
+**Ek deney: bilgi matrisi** (`codebase/asama3_bilgi_matrisi.py`, `codebase/sonuclar/asama3/bilgi-matrisi`):
+eksik sekansın uzman özellikleri, 28 (eldeki küme, hedef) çiftinde attention ile tahmin edildi.
+- Tümörde R² ≈ 0.70, ET'de 0.72 (tek sekanstan bile 0.66–0.73); sağlam dokuda 0.17.
+- Attention, yalnız aynı konuma bakan doğrusal modeli ortalama yalnız +0.007 R² geçiyor.
+- Tahmin edilen özellik dondurulmuş hibrite verildiğinde Dice değişmiyor (76.1 → 76.0); gerçek özellik +0.8 veriyor.
+  Tahmin edilebilen kısım zaten bilinen bilgi; değer katan kısım tahmin edilemeyen, sekansa özgü kısım.
+
+**Yazıldı, koşulmadı:** açık sekansları ortalamadan önce birbirine baktıran çapraz dikkat (`asama3_hibrit.py`,
+`capraz` ayarı).
+
+**Kalan:** kilitli test (bir kez). Talimat `TEST.md`; ağırlıklar GitHub Releases'ta (`agirliklar-v1`); BraTS zip'i
+gerekiyor. Final raporu: `final-rapor/AnnBRATs-final-raporu.docx`.
+
+**Bilinen sınır, ET'nin çözünürlüğü:** 243 mm'lik küp 128³'e indiriliyor (1.9 mm voksel); ET çoğu hastada 1–2 voksel
+kalınlığında. Özgün çözünürlükte bir aşama (ör. ET için yerel iyileştirme) ileride değerlendirilebilir.
 
 ## 6. Dosyalar ve çalıştırma
 
