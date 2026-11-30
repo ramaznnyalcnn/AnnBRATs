@@ -27,6 +27,9 @@ Soru: Aşama 1'in tahmini, eksik sekanslı segmentasyona net katkı sağlıyor m
 | `asama3-hibrit-tasarim.md`, `asama3-t1-uzman-plani.md` | Hibrit tasarımı (literatür, kayıp) ve ilk uzmanın planı |
 | `codebase/asama3_uzman.py`, `asama3_hibrit.py` | Sekans uzmanları ve hibrit model |
 | `codebase/kaggle-hibrit/` | Hibrit için Kaggle koşucusu ve görev dosyası |
+| `codebase/asama3_olc15.py` | 15 kombinasyon ölçümü (TTA-8, yönlendirme, önyükleme); `--bolum test` ile kilitli test |
+| `codebase/asama3_bilgi_matrisi.py` | Ek deney: eldeki sekanslardan eksik sekansın uzman özelliklerini attention ile tahmin (28 çift) |
+| `TEST.md` | Kilitli testi çalıştırma talimatı; ağırlıklar GitHub Releases'ta (`agirliklar-v1`) |
 | `codebase/sonuclar/asama1-v4/tam/` | Aşama 1 tam koşularının sonuçları ve ağırlıkları |
 
 ## Veri
