@@ -45,7 +45,7 @@ from asama2_paket import asama1_ortami
 
 AYAR = dict(taban=24, seviye=5, yigin=2, epoch=100, sabir=10, en_az_epoch=20, lr=2e-3, kod_carpan=0.25, isinma=3,
             momentum=0.99, wd=3e-5, kirpma=12.0, tohum=42, lam_yrd=1.0, lam_et=0.2, lam_tut=0.2, tversky_a=0.3,
-            tversky_b=0.7, tut_aralik=2, genel=False, bellek_tasarrufu=False, isci=3, egitim_olcum=64, kayit_adim=100)
+            tversky_b=0.7, tut_aralik=2, genel=False, capraz=[], capraz_bas=4, kod_donuk=False, bellek_tasarrufu=False, isci=3, egitim_olcum=64, kayit_adim=100)
 DURMA_AYARLARI = {"sabir", "en_az_epoch", "isci", "kayit_adim", "bellek_tasarrufu"}
 M = len(V.SEKANSLAR)
 
@@ -93,6 +93,67 @@ class Iliski(nn.Module):
         return fused + (self.gamma * r)[:, :, None, None, None].to(fused.dtype)
 
 
+class CaprazDikkat(nn.Module):
+    """Sekanslar arası uzamsal çapraz dikkat, ortalamadan ÖNCE (bir seviyede).
+
+    Her sekansın kendi Q/K/V/O projeksiyonu vardır. Sekans m'nin her konumu (sorgu), yalnız DİĞER açık sekansların
+    bütün konumlarına bakar (anahtar/değer); kendi sekansına bakmaz. Böylece Δ_m "öteki sekanslar m'nin bu konumu
+    hakkında ne söylüyor" bilgisidir. F_m ← F_m + O_m(Δ_m); O_m sıfırdan başladığı için başlangıçta model değişmez.
+    Başka açık sekansı olmayan sorgu için Δ = 0. Konum gömmesi öğrenilir ve Q ile K'ye eklenir.
+    """
+
+    def __init__(self, kanal, boyut, bas=4):
+        super().__init__()
+        ic = max(bas * 16, (kanal // 2) // bas * bas)
+        self.bas, self.ic = bas, ic
+        self.q, self.k, self.v = (nn.ModuleList(nn.Linear(kanal, ic) for _ in range(M)) for _ in range(3))
+        self.o = nn.ModuleList(nn.Linear(ic, kanal) for _ in range(M))
+        for o in self.o:
+            nn.init.zeros_(o.weight)
+            nn.init.zeros_(o.bias)
+        self.konum = nn.Parameter(torch.randn(1, boyut ** 3, ic) * 0.02)
+        self.son_dikkat = None  # dikkat_kaydet True ise: {sorgu m: (n, bas, N, L) ağırlıklar, anahtar sırası}
+        self.dikkat_kaydet = False
+
+    def _bol(self, x):
+        n, N, _ = x.shape
+        return x.view(n, N, self.bas, self.ic // self.bas).transpose(1, 2)
+
+    def forward(self, ozellik, a):
+        """ozellik: M uzunlukta liste, her biri (n, C, S, S, S) ya da None. Yeni liste döner (girdi değişmez)."""
+        var = [m for m in range(M) if ozellik[m] is not None]
+        if len(var) < 2:
+            return list(ozellik)
+        ref = ozellik[var[0]]
+        n, C, S = ref.shape[0], ref.shape[1], ref.shape[2]
+        N = S ** 3
+        t = {m: ozellik[m].flatten(2).transpose(1, 2).float() for m in var}  # (n, N, C)
+        q = {m: self._bol(self.q[m](t[m]) + self.konum) for m in var}
+        k = {m: self._bol(self.k[m](t[m]) + self.konum) for m in var}
+        v = {m: self._bol(self.v[m](t[m])) for m in var}
+        yeni = list(ozellik)
+        self.son_dikkat = {} if self.dikkat_kaydet else None
+        for m in var:
+            digerleri = [j for j in var if j != m]
+            K = torch.cat([k[j] for j in digerleri], 2)
+            Vv = torch.cat([v[j] for j in digerleri], 2)
+            izin = torch.cat([a[:, j, None].expand(n, N) for j in digerleri], 1) > 0  # (n, L)
+            gecerli = izin.any(1) & (a[:, m] > 0)  # sorgu sekansı açık ve bakacak başka açık sekans var
+            izin = izin | ~izin.any(1, keepdim=True)  # hiç anahtarı olmayan satırda NaN olmasın (çıktı zaten 0'lanır)
+            maske = izin[:, None, None, :]
+            if self.dikkat_kaydet:
+                skor = (q[m] @ K.transpose(-1, -2)) / (self.ic // self.bas) ** 0.5
+                w = torch.softmax(skor.masked_fill(~maske, float("-inf")), -1)
+                self.son_dikkat[m] = (w.detach().cpu(), digerleri)
+                d = w @ Vv
+            else:
+                d = F.scaled_dot_product_attention(q[m], K, Vv, attn_mask=maske)
+            d = self.o[m](d.transpose(1, 2).reshape(n, N, self.ic))  # (n, N, C)
+            d = d * gecerli[:, None, None].to(d.dtype)
+            yeni[m] = ozellik[m] + d.transpose(1, 2).reshape(n, C, S, S, S).to(ozellik[m].dtype)
+        return yeni
+
+
 def sekans_kodlayicisi(uzman, m):
     """Uzmanın kodlayıcısı; ilk konvolüsyon 8 kanaldan [görüntü_m, erişim_m] kanallarına indirgenir."""
     kod = copy.deepcopy(uzman.kodlayici)
@@ -105,7 +166,7 @@ def sekans_kodlayicisi(uzman, m):
 
 
 class UHibrit(nn.Module):
-    def __init__(self, uzmanlar, cozucu_model, genel=False):
+    def __init__(self, uzmanlar, cozucu_model, genel=False, capraz=(), capraz_bas=4, boyut=128):
         super().__init__()
         self.kodlayicilar = nn.ModuleList(sekans_kodlayicisi(u, m) for m, u in enumerate(uzmanlar))
         self.genel_kod = copy.deepcopy(cozucu_model.kodlayici) if genel else None
@@ -114,6 +175,8 @@ class UHibrit(nn.Module):
         kanal = [b.k1.out_channels for b in self.kodlayicilar[0]]
         self.kapilar = nn.ModuleList(Kapi(c) for c in kanal)
         self.iliski = Iliski(kanal[-1])
+        # capraz: çapraz dikkat uygulanacak seviyeler (0 = tam çözünürlük). Seviye l'nin kenarı boyut / 2^l.
+        self.capraz = nn.ModuleDict({str(l): CaprazDikkat(kanal[l], boyut // 2 ** l, capraz_bas) for l in capraz})
         self.bellek_tasarrufu = False
 
     def _kodla(self, kodlayici, x, grad):
@@ -150,10 +213,13 @@ class UHibrit(nn.Module):
         seviye_sayisi = len(self.kapilar)
         birlesik = []
         for l in range(seviye_sayisi):
+            seviye = [o[l] if o is not None else None for o in ozellik]
+            if str(l) in self.capraz:
+                seviye = self.capraz[str(l)](seviye, a)
             toplam = 0
             for m in range(M):
-                if ozellik[m] is not None:
-                    toplam = toplam + ozellik[m][l] * a[:, m, None, None, None, None].to(ozellik[m][l].dtype)
+                if seviye[m] is not None:
+                    toplam = toplam + seviye[m] * a[:, m, None, None, None, None].to(seviye[m].dtype)
             if genel is not None:
                 toplam = toplam + genel[l]
             f = toplam / sayi[:, None, None, None, None].to(toplam.dtype)
@@ -217,6 +283,8 @@ def main():
     p.add_argument("--kodlayicilar", type=Path, nargs=M, required=True,
                    help="t1n t1c t2w t2f uzmanları: klasör (içinde en_iyi.pt) ya da doğrudan .pt dosyası")
     p.add_argument("--cozucu", type=Path, required=True, help="Çözücünün alınacağı B en_iyi.pt")
+    p.add_argument("--baslangic", type=Path, help="Ağırlıkları alınacak hibrit kaydı (ör. U-Hibrit-B/en_iyi.pt). "
+                   "Yeni katmanlar (capraz) dışında bütün ağırlıklar birebir yüklenir.")
     p.add_argument("--ayar", default="{}")
     p.add_argument("--cihaz", choices=("cuda", "cpu"), default="cuda")
     p.add_argument("--deneme", action="store_true", help="1 epoch, bölüm başına 2 çekim, işçisiz")
@@ -253,9 +321,20 @@ def main():
         kaynak.append(bilgi)
     cozucu_model, cozucu_bilgi = uzman_yukle(args.cozucu, paket)
     torch.manual_seed(tohum)
-    model = UHibrit(uzmanlar, cozucu_model, ayar["genel"]).to(cihaz)
+    model = UHibrit(uzmanlar, cozucu_model, ayar["genel"], ayar["capraz"], ayar["capraz_bas"]).to(cihaz)
     model.bellek_tasarrufu = ayar["bellek_tasarrufu"]
     del uzmanlar, cozucu_model
+    baslangic_bilgi = None
+    if args.baslangic:
+        kb = torch.load(args.baslangic, map_location="cpu", weights_only=True)
+        if kb["ust"]["paket"] != paket.ozet or kb["ust"]["model"] != "hibrit" or kb["ust"]["ayar"]["genel"] != ayar["genel"]:
+            raise ValueError(f"{args.baslangic}: başka paket, hibrit olmayan model ya da farklı genel ayarı.")
+        sonuc = model.load_state_dict(kb["model"], strict=False)
+        if sonuc.unexpected_keys or any(not k.startswith("capraz.") for k in sonuc.missing_keys):
+            raise ValueError(f"Başlangıç ağırlıkları uymuyor: {sonuc}")
+        baslangic_bilgi = dict(yol=str(args.baslangic.resolve()), epoch=kb["epoch"])
+        print(f"Başlangıç: {args.baslangic} (epoch {kb['epoch']}); yeni katman parametresi: "
+              f"{sum(q.numel() for q in model.capraz.parameters()) / 1e6:.2f} M", flush=True)
     kod_param = list(model.kodlayicilar.parameters())
     if model.genel_kod is not None:
         kod_param += list(model.genel_kod.parameters())
@@ -268,6 +347,8 @@ def main():
     toplam_adim = ayar["epoch"] * adim_sayisi
     ust = dict(model="hibrit", kodlayicilar=kaynak, cozucu=cozucu_bilgi, paket=paket.ozet, egitim=len(egitim),
                deneme=args.deneme, ayar={k: v for k, v in ayar.items() if k not in DURMA_AYARLARI})
+    if baslangic_bilgi:
+        ust["baslangic"] = baslangic_bilgi
     durum = dict(epoch=0, adim=0, en_iyi=-1.0, en_iyi_epoch=0, tamamlandi=False, gecmis=[])
     son = cikti / "son.pt"
     if son.is_file():
@@ -305,7 +386,7 @@ def main():
             kaydet()
             print(f"Eğitim tamam: en iyi doğrulama {durum['en_iyi']:.4f}, epoch {durum['en_iyi_epoch']}", flush=True)
             return 0
-        donuk = e <= ayar["isinma"]
+        donuk = e <= ayar["isinma"] or ayar["kod_donuk"]
         for q in kod_param:
             q.requires_grad_(not donuk)
         sira = torch.randperm(len(egitim), generator=torch.Generator().manual_seed(tohum * 1000 + e)).tolist()
@@ -334,8 +415,8 @@ def main():
             tutarlilik = ayar["lam_tut"] > 0 and durum["adim"] % ayar["tut_aralik"] == 0 and bool((a < 1).any())
             with torch.autocast(cihaz.type, dtype=torch.float16, enabled=cihaz.type == "cuda"):
                 acik = [m for m in range(M) if a[:, m].any()]
-                ozellik = model.ozellikler(goruntu, acik, [True] * M)
-                ciktilar = model.coz(model.birlestir(ozellik, a, model.genel_ozellikler(goruntu, a)))
+                ozellik = model.ozellikler(goruntu, acik, [not ayar["kod_donuk"]] * M)
+                ciktilar = model.coz(model.birlestir(ozellik, a, model.genel_ozellikler(goruntu, a, not ayar["kod_donuk"])))
                 ciktilar_yrd = model.coz(model.birlestir(ozellik, yrd))  # yalnız uzman kolu, B'siz
                 if tutarlilik:
                     with torch.no_grad():
