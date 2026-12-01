@@ -155,6 +155,8 @@ def main():
     p.add_argument("--deneme", action="store_true", help="2 doğrulama çekimi (test kilidi açılmaz)")
     p.add_argument("--bolum", choices=("dogrulama", "test"), default="dogrulama",
                    help="test: KİLİTLİ TEST, bir kez. Özgün zip gerekir; Dice ayrıca özgün 240×240×155 ızgarada.")
+    p.add_argument("--seg-zip", type=Path,
+                   help="Özgün zip yerine yalnız gereken seg üyelerini (aynı yol, aynı CRC) içeren küçük zip (Kaggle).")
     args = p.parse_args()
     if args.uzmanlar and len(args.uzmanlar) != M:
         raise ValueError("--uzmanlar dört klasör olmalı (t1n t1c t2w t2f).")
@@ -166,6 +168,28 @@ def main():
         os.environ["ASAMA1_SON_DEGERLENDIRME"] = "1"  # test etiketlerinin kilidi yalnız burada açılır
     cikti.mkdir(parents=True, exist_ok=True)
     o = asama1_ortami(cikti / "asama1-ortami", args.cihaz, korumali=False)
+    if args.seg_zip:
+        # Envanter ve bölme yukarıda tam arşivin manifestinden kuruldu; yalnız seg içeriği bu zip'ten okunur.
+        # Üyeler özgün zip'teki adı ve CRC'yi taşıdığı için o["yerli"] aynı baytları aynı işlemle okur.
+        from zipfile import ZipFile
+        seg_arsivi = ZipFile(args.seg_zip)
+        beklenen = {ad: crc for ad, crc, _ in json.loads(Path(o["ARSIV_MANIFESTI"]).read_text(encoding="utf-8"))["uyeler"]}
+        if any(beklenen.get(u.filename) != u.CRC for u in seg_arsivi.infolist()):
+            raise ValueError(f"{args.seg_zip}: üyeler özgün arşivin manifestiyle uyuşmuyor.")
+        seg_adlari = set(seg_arsivi.namelist())
+        asil_arsiv = o["veri_arsivi"]  # ad/CRC/boyut (önbellek dosya adları) hâlâ bundan gelir
+
+        class SegArsivi:
+            def __init__(self, asil):
+                self.asil = asil
+
+            def __getattr__(self, ad):
+                return getattr(self.asil, ad)
+
+            def read(self, ad):
+                return seg_arsivi.read(ad) if ad in seg_adlari else self.asil.read(ad)
+
+        o["veri_arsivi"] = lambda pid: SegArsivi(asil_arsiv(pid))
     cihaz = torch.device("cuda" if args.cihaz == "cuda" and torch.cuda.is_available() else "cpu")
     paket = V.Paket(args.paket.resolve())
     dogrulama = paket.cekimler("test" if test and not args.deneme else "dogrulama")[: 2 if args.deneme else None]

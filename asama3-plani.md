@@ -4,8 +4,8 @@ Bu belge Aşama 2'den sonra varılan sonucu, Aşama 3'ün planını ve şu ana k
 mimari ve kayıp ayrıntıları `asama3-hibrit-tasarim.md` dosyasında, ilk uzmanın (T1) planı ise
 `asama3-t1-uzman-plani.md` dosyasında.
 
-Bütün sayılar **doğrulama setinde** (185 çekim, 170 hasta). En iyi epoch'lar da bu sette seçildiği için sonuçlar
-biraz iyimser. Kilitli test (188 çekim) en sonda bir kez kullanılacak.
+Aksi belirtilmedikçe sayılar **doğrulama setinde** (185 çekim, 170 hasta); en iyi epoch'lar da bu sette seçildi.
+Kilitli test (188 çekim) en sonda bir kez ölçüldü; sonuçları §5'in sonunda.
 
 ## 1. Aşama 2'den çıkan sonuç
 
@@ -125,8 +125,23 @@ eksik sekansın uzman özellikleri, 28 (eldeki küme, hedef) çiftinde attention
 **Yazıldı, koşulmadı:** açık sekansları ortalamadan önce birbirine baktıran çapraz dikkat (`asama3_hibrit.py`,
 `capraz` ayarı).
 
-**Kalan:** kilitli test (bir kez). Talimat `TEST.md`; ağırlıklar GitHub Releases'ta (`agirliklar-v1`); BraTS zip'i
-gerekiyor. Final raporu: `final-rapor/AnnBRATs-final-raporu.docx`.
+**Kilitli test** (1 Aralık 2026, bir kez; Kaggle, tek T4; `codebase/sonuclar/asama3/test15`). 188 çekim, 170 hasta,
+TTA-8, Dice özgün 240×240×155 ızgarada (128³ ile fark ≤ 0.04 puan):
+
+| Açık sekans | B-devam | U-Hibrit | **U-Hibrit-B** | Yönlendirme |
+|---|---|---|---|---|
+| 1 sekans | 69.7 | 73.3 | **73.9 (+4.3 [+3.6, +4.9])** | 74.0 |
+| 2 sekans | 77.6 | 79.2 | **80.5 (+3.0)** | 80.5 |
+| 3 sekans | 82.4 | 82.8 | **84.2 (+1.8)** | 84.2 |
+| 4 sekans | 86.0 | 85.5 | **87.0 (+1.0)** | 87.0 |
+| **15 kombinasyon** | 77.3 | 79.0 (+1.7) | **80.2 (+2.9 [+2.5, +3.3])** | 80.2 |
+| WT / TC / ET | 86.9 / 79.1 / 65.9 | 88.2 / 80.8 / 68.0 | 88.7 / 82.1 / 69.7 | 88.9 / 82.0 / 69.6 |
+
+- Doğrulamadaki örüntü testte de görüldü: U-Hibrit-B 15 kombinasyonun hepsinde B-devam'dan yüksek, kazanç sekans
+  azaldıkça büyüyor. İki model de testte doğrulamadan ~1–1.5 puan yüksek; aradaki fark aynı (+2.7 → +2.9).
+- Testte tek sekansta uzman ile hibrit eşit (74.0 / 73.9); yönlendirme hibrite bir şey eklemiyor.
+
+Talimat `TEST.md`; Kaggle yolu `codebase/kaggle-test/`. Final raporu (§5.6): `final-rapor/AnnBRATs-final-raporu.docx`.
 
 **Bilinen sınır, ET'nin çözünürlüğü:** 243 mm'lik küp 128³'e indiriliyor (1.9 mm voksel); ET çoğu hastada 1–2 voksel
 kalınlığında. Özgün çözünürlükte bir aşama (ör. ET için yerel iyileştirme) ileride değerlendirilebilir.

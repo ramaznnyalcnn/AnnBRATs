@@ -1,0 +1,19 @@
+{
+  "id": "ramaznnyalcnn/brats-asama3-test",
+  "title": "brats-asama3-test",
+  "code_file": "kaggle_test.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "ramaznnyalcnn/brats-asama1-onbellek",
+    "ramaznnyalcnn/brats-asama2-paket",
+    "ramaznnyalcnn/brats-asama3-test-girdi"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
