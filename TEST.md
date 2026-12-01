@@ -1,5 +1,9 @@
 # Kilitli test: nasıl çalıştırılır?
 
+> **Durum: yapıldı.** Kilitli test 1 Aralık 2026'da Kaggle'da (tek T4, ~3 saat) bir kez çalıştırıldı. Çıktılar
+> `codebase/sonuclar/asama3/test15/` altında, özet `asama3-plani.md` §5'te ve final raporunun §5.6'sında.
+> **Tekrar çalıştırma.**
+
 Test bölmesi (170 hasta, 188 çekim) proje boyunca hiç açılmadı. Bu belge, modelleri test setinde **bir kez**
 ölçmek içindir. Komut, çıktı klasöründe `olcum15.csv` varsa testi ikinci kez çalıştırmayı reddeder.
 
@@ -65,3 +69,19 @@ Bu iki dosyayı ve `test15.log`'u geri gönder.
 - 15 açık sekans kombinasyonunun her birinde WT / TC / ET Dice'ı.
 - Hasta düzeyinde ortalama ve tabana karşı eşleştirilmiş önyükleme (%95 GA).
 - Eşik 0,5'tir, son işlem yoktur. Doğrulamadaki sayılarla birebir aynı protokoldür.
+
+## Kaggle yolu (kullanılan)
+
+13 GB'lık BraTS zip'ini yüklememek için `codebase/kaggle-test/kaggle_test.py` şunları kullanır:
+
+- `brats-asama1-onbellek` ve `brats-asama2-paket` veri setleri (eğitimde kullanılanlarla aynı).
+- `brats-asama3-test-girdi` veri seti:
+  - 7 ağırlık ve `SHA256SUMS`;
+  - `test-onbellek.paket`: 188 test çekiminin önbelleğe alınmış 4 sekansı;
+  - `test-seg.paket`: özgün zip'ten yalnız gereken seg üyeleri (aynı ad ve CRC, ~10 MB).
+
+`asama3_olc15.py --seg-zip` bu küçük zip'teki her üyeyi özgün arşivin manifestiyle (ad + CRC) denetler. Okuma yolu
+değişmez; envanter ve önbellek adları yine özgün arşivin manifestinden gelir.
+
+Kaggle her `.zip` ve `.tar` dosyasını açtığı (ve `.nii.gz`'leri çözdüğü) için arşivler `.paket` uzantısıyla
+yüklenir. Önce `KIP = "deneme"` ile 2 doğrulama çekiminde sına, sonra `KIP = "test"` ile bir kez çalıştır.

@@ -109,6 +109,13 @@ const eg = V.egriler;
 const hb = O[HB];
 const bd = O["B-devam"];
 const uh = O["U-Hibrit"];
+// Kilitli test (188 çekim, bir kez). y_ = özgün 240 × 240 × 155 ızgarada Dice; yoksa test bölümleri atlanır.
+const T = V.test15;
+const tY = (m, gr = "hepsi") => T[m][gr].y_ort;
+const tFark = (m, gr = "hepsi") => T[m][gr].fark_y_ort;
+const tUstun = T ? ["1000", "0100", "0010", "0001", "1100", "1010", "1001", "0110", "0101", "0011", "1110", "1101", "1011", "0111", "1111"]
+  .filter((kd) => T[HB]["acik" + kd].y_ort > T["B-devam"]["acik" + kd].y_ort).length : 0;
+const tIzgaraFarki = T ? Math.max(...["B-devam", HB].map((m) => Math.abs(T[m].hepsi.ort - T[m].hepsi.y_ort))) : 0;
 
 // ---------- içerik ----------
 const govde = [];
@@ -138,7 +145,9 @@ govde.push(
     k("Aşama 3'te"),
     " yaklaşımı değiştirdik: her sekans için ayrı bir uzman ağ eğittik ve bu uzmanların kodlayıcılarını, genel modelin kodlayıcısı ve çözücüsüyle tek bir hibrit modelde birleştirdik. ",
     `Uzmanlar tek sekans durumunda genel modeli dört sekansın dördünde de 3–5 puan geçti (hepsinde p < 0,0001). Hibrit model (${HB}), 15 kombinasyon ortalamasında Dice'ı genel modele göre ${ga(hb.hepsi.fark_ort)} puan artırdı (%95 GA; ${yuz(bd.hepsi.ort)} → ${yuz(hb.hepsi.ort)}). `,
-    `Tek sekansta uzmanı kullanan yönlendirme kuralıyla ortalama ${yuz(O[YON].hepsi.ort)} oldu. Ek bir deneyde eksik sekansın segmentasyon özelliklerinin eldeki sekanslardan büyük ölçüde (tümörde R² ≈ 0,7) tahmin edilebildiğini, ama bu tahminin segmentasyona yeni bilgi katmadığını gösterdik. Sonuçlarımız 1,9 mm çözünürlükte ve sınırlı hesapla elde edildi; aynı veri setindeki güncel yöntemlerin (1 mm, 200–1 700 epoch) ortalamasının yaklaşık ${Math.round(83.3 - O[YON].hepsi.ort * 100)} puan altında, RFNet ve mmFormer'ın ise biraz üzerindedir.`,
+    `Tek sekansta uzmanı kullanan yönlendirme kuralıyla ortalama ${yuz(O[YON].hepsi.ort)} oldu. `,
+    T ? `Model seçimi bittikten sonra bir kez ölçülen kilitli test bölmesinde (188 çekim, özgün 240 × 240 × 155 ızgara) kazanç korundu: ${yuz(tY("B-devam"))} → ${yuz(tY(HB))}, fark ${ga(tFark(HB))} puan; ${HB} 15 kombinasyonun ${tUstun}'inde tabandan yüksek. ` : "",
+    `Ek bir deneyde eksik sekansın segmentasyon özelliklerinin eldeki sekanslardan büyük ölçüde (tümörde R² ≈ 0,7) tahmin edilebildiğini, ama bu tahminin segmentasyona yeni bilgi katmadığını gösterdik. Sonuçlarımız 1,9 mm çözünürlükte ve sınırlı hesapla elde edildi; aynı veri setindeki güncel yöntemlerin (1 mm, 200–1 700 epoch) ortalamasının yaklaşık ${Math.round(83.3 - O[YON].hepsi.ort * 100)} puan altında, RFNet ve mmFormer'ın ise biraz üzerindedir.`,
   ]),
   p([k("Anahtar kelimeler: "), "beyin tümörü segmentasyonu, eksik modalite, BraTS 2023, 3B U-Net, Transformer, sekans uzmanları, hibrit füzyon"]),
   new Paragraph({ children: [new PageBreak()] }),
@@ -174,7 +183,9 @@ govde.push(
     ["Eğitim", "793", "878", "772"], ["Doğrulama", "170", "185", "168"], ["Test (kilitli)", "170", "188", "164"],
   ], [3, 2, 2, 2]),
   p(""),
-  p("Test bölmesi proje boyunca hiç açılmadı. Bütün model seçimleri ve bu rapordaki sayılar doğrulama bölmesindedir. En iyi epoch da doğrulamada seçildiği için sayılar bir miktar iyimserdir (bkz. §7)."),
+  T
+    ? p("Test bölmesi model geliştirme boyunca hiç açılmadı. Bütün seçimler (epoch, eşik, yönlendirme kuralı) doğrulamada yapıldı ve §5.6 dışındaki bütün sayılar doğrulama bölmesindedir. Test bölmesi en sonda, seçilmiş modellerle bir kez ölçüldü (§5.6).")
+    : p("Test bölmesi proje boyunca hiç açılmadı. Bütün model seçimleri ve bu rapordaki sayılar doğrulama bölmesindedir. En iyi epoch da doğrulamada seçildiği için sayılar bir miktar iyimserdir (bkz. §7)."),
   h2("2.2 Önişleme"),
   p("Her sekans kendi beyin içi vokselleriyle z-puanına normalize edildi. Bütün eğitim çekimlerinin beyin kutularından türetilen 243 mm'lik ortak bir küp 128³ ızgaraya örneklendi; voksel kenarı yaklaşık 1,9 mm'dir. Etiketler en yakın komşu ile örneklendi. Bu ızgaranın bir bedeli vardır: gerçek etiketin 128³ hali özgün ızgaraya geri örneklendiğinde Dice WT 0,97 / TC 0,96 / ET 0,93'te kalır. ET'nin ince halkası 1–2 voksele düşer; tek voksellik aşındırmada ET hacminin medyan olarak yalnız %7'si kalır."),
   h2("2.3 Gizleme ve değerlendirme protokolü"),
@@ -325,6 +336,30 @@ if (BMx) {
   );
 }
 
+// 5.6 Kilitli test
+if (T) {
+  const tSatir = (m, ad) => {
+    const v = T[m].hepsi;
+    return [ad || m, yuz(v.y_wt), yuz(v.y_tc), yuz(v.y_et), yuz(v.y_ort), v.fark_y_ort ? ga(v.fark_y_ort) : "taban"];
+  };
+  const tGrup = (gr, ad) => [ad, yuz(tY("B-devam", gr)), yuz(tY(HB, gr)), ga(tFark(HB, gr)), yuz(O["B-devam"][gr].ort), yuz(O[HB][gr].ort)];
+  govde.push(
+    h2("5.6 Kilitli test"),
+    p(`Test bölmesi (188 çekim, 170 hasta) model seçimi bittikten sonra bir kez ölçüldü. Ağırlıklar doğrulamada seçilenlerdir (B-devam e110, U-Hibrit-B e70, U-Hibrit e26, dört uzman); protokol doğrulamayla aynıdır: 15 kombinasyon, TTA-8, eşik 0,5, son işlem yok, hasta düzeyinde eşleştirilmiş önyükleme. Dice hem 128³ ızgarada hem de tahmin özgün 240 × 240 × 155 ızgaraya geri örneklenerek ölçüldü; aşağıdaki sayılar özgün ızgaradadır (iki ızgara arasındaki fark en çok ${sayi(tIzgaraFarki * 100, 2)} puan). Ölçüm Kaggle'da tek bir T4 GPU'da yaklaşık 3 saat sürdü.`),
+    tabloBasligi("Tablo 11. Kilitli test, 15 kombinasyon ortalaması (Dice %, özgün ızgara, TTA-8, 170 hasta); fark B-devam'a göre, %95 GA"),
+    tablo(["Model", "WT", "TC", "ET", "Ort.", "Fark [%95 GA]"],
+      [tSatir("B-devam"), tSatir("U-Hibrit"), tSatir(HB), tSatir(YON, `Yönlendirme (tek sekansta uzman, diğerlerinde ${YON.match(/\[(.*)\]/)[1]})`)],
+      [4.2, 1, 1, 1, 1, 2.6], { vurgu: (s) => s[0] === HB }),
+    p(""),
+    tabloBasligi(`Tablo 12. Kilitli testte açık sekans sayısına göre ${HB} ve B-devam (Dice %); son iki sütun doğrulama`),
+    tablo(["Açık sekans", "B-devam (test)", `${HB} (test)`, "Fark [%95 GA]", "B-devam (doğr.)", `${HB} (doğr.)`],
+      [tGrup("gizli3", "1 sekans"), tGrup("gizli2", "2 sekans"), tGrup("gizli1", "3 sekans"), tGrup("gizli0", "4 sekans"), tGrup("hepsi", "15 kombinasyon")],
+      [2, 1.6, 1.6, 2.4, 1.6, 1.6], { vurgu: (s) => s[0] === "15 kombinasyon" }),
+    p(""),
+    p([k("Bulgular. "), `Doğrulamadaki örüntü testte de görüldü. ${HB}, B-devam'ı ${ga(tFark(HB))} puan geçti (doğrulamada ${ga(hb.hepsi.fark_ort)}); 15 kombinasyonun ${tUstun}'inde tabandan yüksek. Kazanç yine sekans azaldıkça büyüyor: dört sekansta ${isaretli(tFark(HB, "gizli0").fark)}, tek sekansta ${isaretli(tFark(HB, "gizli3").fark)} puan. U-Hibrit ise ${yuz(tY("U-Hibrit"))} ile ikisinin arasında kaldı. İki model de testte doğrulamadakinden biraz yüksek skor aldı (B-devam ${yuz(bd.hepsi.ort)} → ${yuz(tY("B-devam"))}, ${HB} ${yuz(hb.hepsi.ort)} → ${yuz(tY(HB))}); modeller arası farkın aynı kalması, bu kaymanın iki bölmenin hasta karışımından geldiğiyle ve doğrulamadaki seçimlerin teste belirgin bir iyimserlik taşımadığıyla tutarlıdır. Doğrulamada tek sekansta uzmanlar hibritten iyiydi; testte bu fark kayboldu (tek sekans ortalaması: uzman ${yuz(T["Uzman"].gizli3.y_ort)}, ${HB} ${yuz(tY(HB, "gizli3"))}), bu yüzden yönlendirme testte hibrite bir şey eklemedi (${yuz(tY(YON))}).`]),
+  );
+}
+
 // 6. Literatür
 const lit = [
   ["HeMIS (UniME tablosu)", "59,8", "40,4", "37,4", "45,9", "test, 1 mm"],
@@ -342,14 +377,14 @@ const bizLit = [["Bizim B (e77)", "84,5", "76,1", "64,9", "75,2", "doğrulama, 1
   ["B-devam", "U-Hibrit"].concat(O["U-Hibrit-B"] ? ["U-Hibrit-B"] : []).concat([YON]).map((m) => {
     const v = O[m].hepsi;
     return [`Bizim ${m.startsWith("Yönlendirme") ? "yönlendirme" : m}`, yuz(v.wt), yuz(v.tc), yuz(v.et), yuz(v.ort), "doğrulama, 1,9 mm"];
-  }));
+  })).concat(T ? [[`Bizim ${HB} (kilitli test)`, yuz(T[HB].hepsi.y_wt), yuz(T[HB].hepsi.y_tc), yuz(T[HB].hepsi.y_et), yuz(tY(HB)), "test, 1,9 mm model, özgün ızgara"]] : []);
 const tekLit = (s, satirAd, uzm, mm, uni, imf) => {
   const u = uz[s][uzAnahtar(s, "U")];
   return [satirAd, `${yuz(u.wt)} / ${yuz(u.tc)} / ${yuz(u.et)}`, mm, uni, imf];
 };
 govde.push(
   h1("6. Literatürle karşılaştırma"),
-  p("Aşağıdaki sayılar aynı veri setinde (BraTS 2023 GLI) 15 kombinasyon ortalaması bildiren çalışmalardandır. Doğrudan bir sıralama olarak okunmamalıdır: (i) makaleler özgün 1 mm çözünürlükte kırpılmış küplerle çalışıyor, biz bütün beyni 1,9 mm'ye indiriyoruz; (ii) makalelerin sayıları test bölmesinde, bizimkiler doğrulamada; (iii) eğitim bütçeleri bizimkinin 10–20 katı (200–1 700 epoch, 48 GB GPU'lar); (iv) aynı yöntemin skoru makaleden makaleye 5–15 puan oynuyor (ör. mmFormer'ın ET'si IM-Fuse tablosunda 73,6, UniME tablosunda 66,1)."),
+  p("Aşağıdaki sayılar aynı veri setinde (BraTS 2023 GLI) 15 kombinasyon ortalaması bildiren çalışmalardandır. Doğrudan bir sıralama olarak okunmamalıdır: (i) makaleler özgün 1 mm çözünürlükte kırpılmış küplerle çalışıyor, biz bütün beyni 1,9 mm'ye indiriyoruz; (ii) makalelerin sayıları test bölmesinde, bizimkiler (kilitli test satırı dışında) doğrulamada; bölmeler de makalelerinkiyle aynı değil; (iii) eğitim bütçeleri bizimkinin 10–20 katı (200–1 700 epoch, 48 GB GPU'lar); (iv) aynı yöntemin skoru makaleden makaleye 5–15 puan oynuyor (ör. mmFormer'ın ET'si IM-Fuse tablosunda 73,6, UniME tablosunda 66,1)."),
   tabloBasligi("Tablo 7. 15 kombinasyon ortalaması, BraTS 2023 GLI (Dice %)"),
   tablo(["Yöntem", "WT", "TC", "ET", "Ort.", "Not"], lit.concat(bizLit), [4, 1, 1, 1, 1, 2.6], { vurgu: (s) => s[0].startsWith("Bizim") }),
   p(""),
@@ -363,7 +398,7 @@ govde.push(
     tekLit("t1c", "Yalnız T1c", null, "77,1 / 84,7 / 79,8", "84,5 / 90,1 / 87,0", "83,7 / 90,5 / 83,5"),
   ], [1.8, 2.2, 2.2, 2.2, 2.2]),
   p(""),
-  p(`Yerimiz özetle şöyle: 15 kombinasyon ortalamasında ${HB} (${yuz(hb.hepsi.ort)}) ve yönlendirme (${yuz(O[YON].hepsi.ort)}) RFNet ve mmFormer düzeyinin biraz üzerinde, en iyi yöntemlerin (UniME, IM-Fuse, LASSNet; ~83) yaklaşık ${Math.round(83.3 - O[YON].hepsi.ort * 100)} puan altındadır. Tek sekansta uzmanlarımız, UniME protokolündeki mmFormer'ı dört sekansın dördünde de geçiyor (ET'de T1'de +10,6, T2'de +9,0, FLAIR'de +12,8 puan), en iyilerin ise 2–6 puan altında kalıyor. Farkın en büyük kısmı WT'dedir; bu, 1,9 mm'de tümör sınırının kabalaşmasıyla uyumludur. Referans aldığımız Zhou ve ark. (2020; BraTS 2018, 128³) ile aradaki fark ise yaklaşık ${Math.round(hb.hepsi.ort * 100 - 48.5)} puandır; ancak veri seti farklı olduğundan bu karşılaştırma yalnız yöntemsel ilerlemeyi gösterir.`),
+  p(`Yerimiz özetle şöyle: 15 kombinasyon ortalamasında ${HB} (${yuz(hb.hepsi.ort)}) ve yönlendirme (${yuz(O[YON].hepsi.ort)}) RFNet ve mmFormer düzeyinin biraz üzerinde, en iyi yöntemlerin (UniME, IM-Fuse, LASSNet; ~83) yaklaşık ${Math.round(83.3 - O[YON].hepsi.ort * 100)} puan altındadır.${T ? ` Kilitli testte ${HB}'nin ${yuz(tY(HB))} skoru bu konumu değiştirmiyor: PMTM (80,5) düzeyinde, en iyilerin yaklaşık ${Math.round(83.3 - tY(HB) * 100)} puan altında.` : ""} Tek sekansta uzmanlarımız, UniME protokolündeki mmFormer'ı dört sekansın dördünde de geçiyor (ET'de T1'de +10,6, T2'de +9,0, FLAIR'de +12,8 puan), en iyilerin ise 2–6 puan altında kalıyor. Farkın en büyük kısmı WT'dedir; bu, 1,9 mm'de tümör sınırının kabalaşmasıyla uyumludur. Referans aldığımız Zhou ve ark. (2020; BraTS 2018, 128³) ile aradaki fark ise yaklaşık ${Math.round(hb.hepsi.ort * 100 - 48.5)} puandır; ancak veri seti farklı olduğundan bu karşılaştırma yalnız yöntemsel ilerlemeyi gösterir.`),
 );
 
 // 7. Tartışma
@@ -375,8 +410,12 @@ govde.push(
   p("Genel model her eğitim adımında farklı bir sekans kombinasyonu görür; tek sekans durumları eğitimin yalnız yaklaşık %30'unu oluşturur ve kapasitesi dört sekanslı durumlara göre paylaşılır. Uzman ise yalnız bir görevi çözer. Hibrit model bu uzman kodlayıcılarını korur (düşük kodlayıcı öğrenme oranı, sekans başına yardımcı kayıp) ve aynı zamanda B'nin çok sekanslı bilgisini çözücü ve beşinci kol üzerinden kullanır. Kazancın az sekanslı durumlarda toplanması bu açıklamayla tutarlıdır. B kollu model 15 kombinasyon ortalamasında B kolsuz modeli ${isaretli(hb.hepsi.ort - uh.hepsi.ort)} puan geçti ve dört sekanslı durumda bile B-devam'ın önüne geçti (${isaretli(hb.gizli0.ort - bd.gizli0.ort)}). Ancak bu fark yalnız B kolundan gelmiyor olabilir: iki kolun etkisi aynı epoch'ta küçüktü (41. epoch'ta yaklaşık +0,001); B kollu model aşırı uyuma daha geç girdi ve sabırsız sürdürüldüğünde 70. epoch'a kadar iyileşti, B kolsuz model ise sabır kuralıyla 36. epoch'ta durdu. Kazancın ne kadarının B kolundan, ne kadarının uzun eğitimden geldiği ayrıştırılamıyor."),
   h2("7.3 Sınırlılıklar"),
   madde([k("Çözünürlük: "), "1,9 mm voksel ET'nin ince halkasını ve tümör sınırlarını kabalaştırıyor. Etiketin kendisi bile bu ızgarada ET'de 0,93 Dice'ın üzerine çıkamıyor. Literatürle WT farkının büyük kısmı buradan kaynaklanıyor."]),
-  madde([k("Doğrulama iyimserliği: "), "en iyi epoch'lar ve eşikler doğrulamada seçildi; sayılar kilitli test setinde birkaç puan düşebilir. Test setini ölçmek için özgün BraTS arşivi gerekiyor ve bu ölçüm henüz yapılmadı."]),
-  madde([k("Ölçüm ızgarası: "), "Dice 128³ ızgarada hesaplandı; makaleler özgün 240 × 240 × 155 ızgarada ölçüyor. Kodumuz özgün ızgarada Dice ve HD95'i hesaplayabiliyor, ancak bu da test aşamasına kaldı."]),
+  T
+    ? madde([k("Seçim iyimserliği: "), `en iyi epoch'lar ve eşikler doğrulamada seçildi. Kilitli testte skorlar düşmedi (${HB} doğrulama ${yuz(hb.hepsi.ort)}, test ${yuz(tY(HB))}) ve tabana göre fark aynı büyüklükte kaldı; ancak test tek bir bölmedir ve hasta karışımına bağlı oynama taşır.`])
+    : madde([k("Doğrulama iyimserliği: "), "en iyi epoch'lar ve eşikler doğrulamada seçildi; sayılar kilitli test setinde birkaç puan düşebilir. Test setini ölçmek için özgün BraTS arşivi gerekiyor ve bu ölçüm henüz yapılmadı."]),
+  T
+    ? madde([k("Ölçüm ızgarası ve HD95: "), `doğrulama Dice'ı 128³ ızgarada hesaplandı; testte özgün 240 × 240 × 155 ızgarada da ölçüldü ve iki ızgara arasındaki fark ${sayi(tIzgaraFarki * 100, 2)} puanı geçmedi. Sınır doğruluğunu ölçen HD95 hesaplanmadı.`])
+    : madde([k("Ölçüm ızgarası: "), "Dice 128³ ızgarada hesaplandı; makaleler özgün 240 × 240 × 155 ızgarada ölçüyor. Kodumuz özgün ızgarada Dice ve HD95'i hesaplayabiliyor, ancak bu da test aşamasına kaldı."]),
   madde([k("Tek tohum: "), "her model tek tohumla eğitildi; tohum varyansı ölçülmedi. Bildirilen GA'lar hasta örneklemesinin belirsizliğini kapsıyor, eğitim rastgeleliğini kapsamıyor."]),
   madde([k("Hesap bütçesi: "), "eğitimler bir dizüstü RTX 4050 (6 GB) ve Kaggle'ın haftalık 30 saatlik T4 kotasıyla yapıldı. Uzmanlar 40, hibrit 100 epoch'la sınırlıydı; literatürdeki yöntemler 200–1 700 epoch eğitiliyor."]),
   madde([k("Kapasite ve hesap farkı: "), "hibrit model genel modelden büyüktür (U-Hibrit 37,1 M, U-Hibrit-B 45,1 M parametre; B 12,7 M) ve toplamda daha uzun eğitilmiştir (B-devam + uzmanlar + hibrit). Kazancın ne kadarının yöntemden, ne kadarının ek kapasite ve hesaptan geldiği ayrıştırılmadı; bunun için aynı parametre ve adım bütçesine sahip bir genel model kontrolü gerekir."]),
@@ -387,9 +426,11 @@ govde.push(
 // 8. Sonuç
 govde.push(
   h1("8. Sonuç ve gelecek çalışma"),
-  p(`Bu projede eksik MR sekanslarıyla glioma segmentasyonunu üç aşamada inceledik. Gizli sekansın bölgesel yoğunluğunu tahmin etmek kendi başına başarılı olsa da segmentasyona katkı sağlamadı; bunu önceden kayıtlı bir karşılaştırma ve kâhin ablasyonuyla gösterdik. Sekans uzmanları ve onları genel modelle birleştiren hibrit model ise 15 kombinasyonun tamamında anlamlı bir iyileşme sağladı (${yuz(bd.hepsi.ort)} → ${yuz(hb.hepsi.ort)}; yönlendirme ile ${yuz(O[YON].hepsi.ort)}). Kazanç en çok, klinik olarak en zor durum olan az sekanslı girdilerde ortaya çıktı.`),
+  p(`Bu projede eksik MR sekanslarıyla glioma segmentasyonunu üç aşamada inceledik. Gizli sekansın bölgesel yoğunluğunu tahmin etmek kendi başına başarılı olsa da segmentasyona katkı sağlamadı; bunu önceden kayıtlı bir karşılaştırma ve kâhin ablasyonuyla gösterdik. Sekans uzmanları ve onları genel modelle birleştiren hibrit model ise 15 kombinasyonun tamamında anlamlı bir iyileşme sağladı (${yuz(bd.hepsi.ort)} → ${yuz(hb.hepsi.ort)}; yönlendirme ile ${yuz(O[YON].hepsi.ort)}). Kazanç en çok, klinik olarak en zor durum olan az sekanslı girdilerde ortaya çıktı.${T ? ` Kilitli test bölmesinde bir kez yapılan ölçüm bu sonucu doğruladı: ${yuz(tY("B-devam"))} → ${yuz(tY(HB))} (${ga(tFark(HB))} puan), 15 kombinasyonun ${tUstun}'inde tabandan yüksek.` : ""}`),
   p("Sonraki adımlar önem sırasıyla şunlardır:"),
-  madde("Kilitli test setinde, doğrulamada seçilmiş model ve eşiklerle tek bir ölçüm; özgün ızgarada Dice ve HD95."),
+  T
+    ? madde("Özgün ızgarada HD95 ile sınır doğruluğunun ölçülmesi ve test bölmesinde tümör boyutuna göre hata analizi.")
+    : madde("Kilitli test setinde, doğrulamada seçilmiş model ve eşiklerle tek bir ölçüm; özgün ızgarada Dice ve HD95."),
   madde("Özgün çözünürlükte bir iyileştirme aşaması (ör. ET için yerel, yüksek çözünürlüklü bir ikinci ağ); WT ve ET farkının büyük kısmı buradan kapanabilir."),
   madde("Literatürle doğrudan kıyas için IM-Fuse'un herkese açık bölmesiyle yeniden eğitim."),
   madde("Hibrit modelin ablasyonları ve ek tohumlarla tekrar; U2 ve U3 uzmanları için daha uzun öğrenme oranı planı."),
@@ -431,6 +472,7 @@ govde.push(
     ["codebase/asama3_olc15.py", "15 kombinasyon, TTA-8, yönlendirme ve önyükleme ölçümü; --bolum test ile kilitli test"],
     ["codebase/asama3_bilgi_matrisi.py", "Ek deney: eksik sekansın uzman özelliklerinin tahmini, R² ve Dice sondası"],
     ["codebase/kaggle-hibrit/", "Kaggle koşucusu ve oturumlar arası sürdürme"],
+    ["codebase/kaggle-test/", "Kilitli testin Kaggle'da (tek T4) bir kez çalıştırılması"],
   ], [4, 6]),
   p(""),
   p("Bütün eğitimler kesintiye dayanıklıdır: her epoch sonunda son.pt ve en_iyi.pt kaydedilir; sürdürülen koşunun kesintisiz koşuyla bit düzeyinde aynı sonucu verdiği sınandı. Gizleme dizisi (tohum, epoch, çekim) ile belirlendiğinden karşılaştırılan modeller aynı örnekleri aynı sırayla görür."),

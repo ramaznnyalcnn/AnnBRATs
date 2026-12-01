@@ -95,6 +95,20 @@ for klasor in ("olcum15-U-Hibrit", "olcum15-U-Hibrit-B"):
             olc.setdefault(temiz, v)
 veri["olcum15"] = olc
 
+
+# ---------- Kilitli test: 15 kombinasyon (188 çekim, bir kez; y_ = özgün 240×240×155 ızgara) ----------
+def ad_temizle(ad):
+    temiz = ad.split("@")[0]
+    if temiz.startswith("yonlendirme["):
+        temiz = "Yönlendirme[" + temiz[len("yonlendirme["):].split("@")[0] + "]"
+    return "Uzman" if temiz == "uzman" else temiz
+
+
+for yol in (S3 / "test15" / "ozet15.json", KOK / "codebase/sonuclar/asama3/test15/ozet15.json"):
+    if yol.exists():
+        veri["test15"] = {ad_temizle(ad): v for ad, v in json.loads(yol.read_text()).items()}
+        break
+
 # ---------- Eğitim eğrileri ----------
 egri = {}
 for ad, yol in (("U-Hibrit-B", "kaggle-cikti/brats-asama3-hibrit-t4-3/codebase/sonuclar/asama2/U-Hibrit-B/epochlar.csv"),
