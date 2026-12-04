@@ -33,6 +33,7 @@ Soru: Aşama 1'in tahmini, eksik sekanslı segmentasyona net katkı sağlıyor m
 | `codebase/asama3_olc15.py` | 15 kombinasyon ölçümü (TTA-8, yönlendirme, önyükleme); `--bolum test` ile kilitli test |
 | `codebase/asama3_bilgi_matrisi.py` | Ek deney: eldeki sekanslardan eksik sekansın uzman özelliklerini attention ile tahmin (28 çift) |
 | `TEST.md` | Kilitli testi çalıştırma talimatı; ağırlıklar GitHub Releases'ta (`agirliklar-v1`) |
+| `codebase/AnnBRATs-final.ipynb` | **Final defteri:** bütün sonuçları kayıtlı tablolardan yeniden üretir; final modelle örnek çıkarım (çıktılarıyla kayıtlı) |
 | `final-rapor/` | Final raporu (Word) ve onu üreten betikler (`veri_ve_sekiller.py` → `rapor.js`) |
 | `literatur-karsilastirma.md` | Aynı veri setindeki yöntemlerle karşılaştırma ve koşul farkları |
 | `codebase/sonuclar/asama2/`, `codebase/sonuclar/asama3/` | Ölçüm tabloları ve eğitim geçmişleri (ağırlıklar Releases'ta) |

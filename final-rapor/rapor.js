@@ -44,12 +44,16 @@ const madde = (metin, seviye = 0) =>
     spacing: { after: 60, line: 264 },
     children: (Array.isArray(metin) ? metin : [metin]).map((t) => new TextRun(t)),
   });
-const altyazi = (t) =>
-  new Paragraph({
+let sekilNo = 0;
+let tabloNo = 0;
+const altyazi = (t0) => {
+  const t = t0.replace(/^Şekil \d+\./, () => `Şekil ${++sekilNo}.`);
+  return new Paragraph({
     alignment: AlignmentType.CENTER,
     spacing: { before: 60, after: 200 },
     children: [new TextRun({ text: t, italics: true, size: 18, color: "52514E" })],
   });
+};
 
 function sekil(ad, genislikCm, oran) {
   const veri = fs.readFileSync(path.join(D, ad));
@@ -94,8 +98,10 @@ function tablo(basliklar, satirlar, oranlar, ek = {}) {
     ],
   });
 }
-const tabloBasligi = (t) =>
-  new Paragraph({ keepNext: true, spacing: { before: 200, after: 80 }, children: [new TextRun({ text: t, bold: true, size: 20 })] });
+const tabloBasligi = (t0) => {
+  const t = t0.replace(/^Tablo \d+\./, () => `Tablo ${++tabloNo}.`);
+  return new Paragraph({ keepNext: true, spacing: { before: 200, after: 80 }, children: [new TextRun({ text: t, bold: true, size: 20 })] });
+};
 
 // ---------- sayılar ----------
 const a1 = V.asama1_genel;
@@ -266,6 +272,15 @@ govde.push(
   madde([k("Füzyon: "), "5 seviyenin her birinde maskeli ortalama F = Σ aₘFₘ / Σ aₘ; ardından erişim vektörüne bağlı, sıfırdan başlayan bir kanal kapısı. Darboğazda dört sekans tanımlayıcısı arasında maskeli dikkat (γ = 0 ile başlayan artık)."]),
   madde([k("Çözücü: "), "B-devam'ın çözücüsü."]),
   madde([k("U-Hibrit-B: "), "ek olarak B-devam'ın 8 kanallı kodlayıcısı, eldeki bütün sekanslarla beşinci kol olarak ortalamaya her zaman katılır: F = (Σ aₘFₘ + F_B) / (Σ aₘ + 1). Parametre sayısı 37,1 M'den 45,1 M'ye çıkar."]),
+  tabloBasligi("Tablo 0. Modellerin parametre sayıları (milyon)"),
+  tablo(["Model", "Toplam", "Kodlayıcılar", "Çözücü", "Füzyon (kapı + dikkat)"], [
+    ["B / B-devam / her uzman (3B U-Net)", "12,71", "7,96", "4,75", "—"],
+    ["U-Hibrit (4 uzman kodlayıcısı)", "37,10", "31,81", "4,75", "0,54"],
+    ["U-Hibrit-B (final; + B kodlayıcısı)", "45,06", "39,77", "4,75", "0,54"],
+    ["Aşama 1 Transformer (karşılaştırma için)", "3,32", "—", "—", "—"],
+  ], [4.2, 1.2, 1.6, 1.2, 2], { vurgu: (s) => s[0].startsWith("U-Hibrit-B") }),
+  p(""),
+  p("Parametrelerin %88'i kodlayıcılardadır; füzyon katmanları yalnız ~%1'dir. Hibritin gücü yeni, büyük bir katmandan değil, uzmanlardan devralınan kodlayıcılardan gelir."),
   p("Sıfırdan başlayan kapı ve artıklar sayesinde model ilk adımda \"uzmanların ortalaması + B'nin çözücüsü\" olarak başlar; uzmanların özellik uzayları hâlâ B'ninkine yakın olduğundan bu başlangıç doğrudan anlamlıdır (2 çekimlik denemede başlangıç doğrulaması B kolu ile 0,882, B kolu olmadan 0,838)."),
   p([k("Kayıp: "), "L = L_seg(birleşik) + 1,0 · L_seg(yardımcı) + 0,2 · Tversky_ET (α 0,3, β 0,7) + 0,2 · BCE(birleşik, sg(4 sekanslı tahmin)). Yardımcı terimde her örnekte eldeki sekanslardan rastgele biri tek başına aynı çözücüden geçirilir; bu, birleşik modellerin baskın sekansa yaslanıp zayıf sekansların kodlayıcılarını ihmal etmesini (\"açgözlü kısayol\") önler. Tversky terimi ET'de kaçırmayı yanlış alarmdan ağır cezalandırır. Son terim, modelin dört sekanslı tahmininin (gradyansız) eksik sekanslı tahmine öğretmenlik ettiği öz-damıtmadır."]),
   p([k("Eğitim: "), "ilk 3 epoch kodlayıcılar donuk; sonra kodlayıcıların öğrenme oranı çözücününkinin ¼'ü. SGD, poly lr, yığın 2. İki model Kaggle'da 2 × T4 GPU üzerinde aynı oturumda eğitildi; oturumlar haftalık kotaya göre zincirlendi ve her oturum bir öncekinin kaydından sürdü. U-Hibrit (B kolsuz) 26. epoch'ta zirve yapıp sabırla durdu; ana aday U-Hibrit-B sabır olmadan 100 epoch'a kadar eğitildi."]),
@@ -357,6 +372,11 @@ if (T) {
       [2, 1.6, 1.6, 2.4, 1.6, 1.6], { vurgu: (s) => s[0] === "15 kombinasyon" }),
     p(""),
     p([k("Bulgular. "), `Doğrulamadaki örüntü testte de görüldü. ${HB}, B-devam'ı ${ga(tFark(HB))} puan geçti (doğrulamada ${ga(hb.hepsi.fark_ort)}); 15 kombinasyonun ${tUstun}'inde tabandan yüksek. Kazanç yine sekans azaldıkça büyüyor: dört sekansta ${isaretli(tFark(HB, "gizli0").fark)}, tek sekansta ${isaretli(tFark(HB, "gizli3").fark)} puan. U-Hibrit ise ${yuz(tY("U-Hibrit"))} ile ikisinin arasında kaldı. İki model de testte doğrulamadakinden biraz yüksek skor aldı (B-devam ${yuz(bd.hepsi.ort)} → ${yuz(tY("B-devam"))}, ${HB} ${yuz(hb.hepsi.ort)} → ${yuz(tY(HB))}); modeller arası farkın aynı kalması, bu kaymanın iki bölmenin hasta karışımından geldiğiyle ve doğrulamadaki seçimlerin teste belirgin bir iyimserlik taşımadığıyla tutarlıdır. Doğrulamada tek sekansta uzmanlar hibritten iyiydi; testte bu fark kayboldu (tek sekans ortalaması: uzman ${yuz(T["Uzman"].gizli3.y_ort)}, ${HB} ${yuz(tY(HB, "gizli3"))}), bu yüzden yönlendirme testte hibrite bir şey eklemedi (${yuz(tY(YON))}).`]),
+    ...(fs.existsSync(path.join(D, "sekil-ornek-segmentasyon.png")) ? [
+      p("Final modelin çıktısına bir örnek aşağıdadır. Hasta, seçici olmamak için önceden sabitlenmiş bir kuralla seçildi: yalnız T1 verildiğindeki kazancı ET içeren doğrulama çekimleri arasında medyana en yakın olan çekim. Tek bir hastadan genelleme yapılamaz; bu hastada örneğin T1c yokken hibrit tabanın biraz gerisinde kalıyor. Sayısal karşılaştırma yukarıdaki 170 hastalık ölçümlerdedir."),
+      sekil("sekil-ornek-segmentasyon.png", 15.5, pngOran("sekil-ornek-segmentasyon.png")),
+      altyazi("Şekil 0. Tipik bir doğrulama hastasında (BraTS-GLI-00630-001) B-devam ve U-Hibrit-B, dört sekans durumunda. Yeşil: ödem, kırmızı: nekroz, sarı: kontrast tutan tümör. Dice değerleri bütün 3B hacim için; TTA'sız. Final defterinin 12. bölümünde üretildi."),
+    ] : []),
   );
 }
 
@@ -473,6 +493,7 @@ govde.push(
     ["codebase/asama3_bilgi_matrisi.py", "Ek deney: eksik sekansın uzman özelliklerinin tahmini, R² ve Dice sondası"],
     ["codebase/kaggle-hibrit/", "Kaggle koşucusu ve oturumlar arası sürdürme"],
     ["codebase/kaggle-test/", "Kilitli testin Kaggle'da (tek T4) bir kez çalıştırılması"],
+    ["codebase/AnnBRATs-final.ipynb", "Final defteri: bütün sonuçları kayıtlı tablolardan yeniden üretir, final modelle örnek çıkarım yapar"],
   ], [4, 6]),
   p(""),
   p("Bütün eğitimler kesintiye dayanıklıdır: her epoch sonunda son.pt ve en_iyi.pt kaydedilir; sürdürülen koşunun kesintisiz koşuyla bit düzeyinde aynı sonucu verdiği sınandı. Gizleme dizisi (tohum, epoch, çekim) ile belirlendiğinden karşılaştırılan modeller aynı örnekleri aynı sırayla görür."),
