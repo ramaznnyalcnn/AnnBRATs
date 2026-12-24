@@ -62,7 +62,7 @@ Bölüm 12 (çıkarım) için ayrıca şunlar gerekir; yoksa o bölüm atlanır:
 
 | Ne | Nereden | Ortam değişkeni (varsayılan) |
 |---|---|---|
-| Ağırlıklar | GitHub Releases `agirliklar-v1` (yerleri `TEST.md`'de) | `ANNBRATS_AGIRLIK` (`codebase/sonuclar`) |
+| Ağırlıklar | GitHub Releases `agirliklar-v1` (yerleri `docs/TEST.md`'de) | `ANNBRATS_AGIRLIK` (`codebase/sonuclar`) |
 | Aşama 2 paketi | Kaggle veri seti `brats-asama2-paket` | `ANNBRATS_PAKET` (`codebase/veri/asama2-paket`) |
 | Önbellek (128³ hacimler) | Kaggle veri seti `brats-asama1-onbellek` | `ASAMA1_ONBELLEK` (`codebase/veri/onbellek`) |
 
@@ -448,7 +448,7 @@ md(r"""
 ## 11. Literatürle karşılaştırma (BraTS 2023 GLI, 15 kombinasyon ortalaması)
 
 Kaba bir yer tespitidir: makaleler 1 mm çözünürlükte, kendi test bölmelerinde ve 10–20 kat hesapla çalışıyor; aynı
-yöntemin skoru makaleden makaleye 5–15 puan oynuyor. Ayrıntı: `literatur-karsilastirma.md`.
+yöntemin skoru makaleden makaleye 5–15 puan oynuyor. Ayrıntı: `docs/literatur-karsilastirma.md`.
 """)
 kod(r'''
 lit = pd.DataFrame([

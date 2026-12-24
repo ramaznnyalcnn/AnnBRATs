@@ -1,15 +1,15 @@
-"""Aşama 3 kilitli testini Kaggle'da (tek T4) çalıştırır. Komut ve protokol TEST.md ile aynıdır.
+"""Aşama 3 kilitli testini Kaggle'da (tek T4) çalıştırır. Komut ve protokol docs/TEST.md ile aynıdır.
 
 Girdi veri setleri:
   brats-asama1-onbellek    onbellek.paket (arşiv manifesti ve envanter; bölme buradan kurulur)
   brats-asama2-paket       asama2-paket.paket (tar; test çekimleri dahil 1251 çekim)
-  brats-asama3-test-girdi  7 ağırlık (TEST.md'deki adlarla), test-seg.paket, test-onbellek.paket, kod dosyaları
+  brats-asama3-test-girdi  7 ağırlık (docs/TEST.md'deki adlarla), test-seg.paket, test-onbellek.paket, kod dosyaları
 
 test-seg.paket (zip; Kaggle .zip uzantısını açıp .nii.gz'leri çözdüğü için .paket adıyla), özgün BraTS zip'inden yalnız 188 test çekiminin ve deneme için ilk 2 doğrulama çekiminin seg
 üyelerini aynı ad ve CRC ile taşır (13 GB yerine ~10 MB). asama3_olc15.py --seg-zip bunu manifestle denetler.
 
-KIP = "deneme": 2 doğrulama çekimi, test kilidini açmaz (TEST.md §1).
-KIP = "test":   KİLİTLİ TEST, bir kez (TEST.md §2). Yalnız deneme temiz geçtikten sonra.
+KIP = "deneme": 2 doğrulama çekimi, test kilidini açmaz (docs/TEST.md §1).
+KIP = "test":   KİLİTLİ TEST, bir kez (docs/TEST.md §2). Yalnız deneme temiz geçtikten sonra.
 """
 import os
 from pathlib import Path

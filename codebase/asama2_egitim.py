@@ -1,7 +1,7 @@
 """Aşama 2 eğitimi: tek bir U-Net (B, B-mu ya da B-mu-sigma).
 
 Üç model aynı ayarla, aynı tohumla ve aynı gizleme sırasıyla eğitilir; yalnız giriş kanalları farklıdır.
-Eğitim tarifi nnU-Net'ten, arama yapılmadan sabittir (bkz. asama2-plani.md).
+Eğitim tarifi nnU-Net'ten, arama yapılmadan sabittir (bkz. docs/asama2-plani.md).
 
   python asama2_egitim.py --model B-mu --paket sonuclar/asama2-paket --cikti sonuclar/asama2/B-mu
 

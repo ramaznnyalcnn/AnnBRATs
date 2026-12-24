@@ -1,6 +1,6 @@
 """Aşama 3 hibrit model (U-Hibrit): dört sekans uzmanının kodlayıcıları + ortak çözücü.
 
-Yapı (bkz. asama3-hibrit-tasarim.md):
+Yapı (bkz. docs/asama3-hibrit-tasarim.md):
   - Kodlayıcı_m: uzman m'nin (asama3_uzman.py) kodlayıcısı. İlk konvolüsyon, uzmanın 8 kanallı girişinden yalnız
     [görüntü_m, erişim_m] kanallarına indirgenir; erişim kanalı uzmandaki gibi sabit 1'dir. Böylece kodlayıcı,
     uzmanın gördüğünün birebir aynısını görür.

@@ -11,7 +11,7 @@ Test bölmesi (170 hasta, 188 çekim) proje boyunca hiç açılmadı. Bu belge, 
 
 | Ne | Nereden | Nereye |
 |---|---|---|
-| Kod | bu depo, `asama3` dalı | — |
+| Kod | bu depo, `main` dalı | — |
 | Ağırlıklar (7 dosya, ~580 MB) | GitHub Releases: `agirliklar-v1` | `codebase/sonuclar/...` (aşağıdaki tablo) |
 | Aşama 2 paketi (6,8 GB) | Kaggle veri seti `brats-asama2-paket` (test çekimlerini de içerir) | `codebase/veri/asama2-paket/` |
 | BraTS 2023 GLI zip'i | elindeki özgün dosya | `codebase/veri/ASNR-MICCAI-BraTS2023-GLI-Challenge-TrainingData.zip` |

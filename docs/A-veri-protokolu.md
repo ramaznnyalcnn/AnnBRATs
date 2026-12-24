@@ -41,7 +41,7 @@ Her çekimde bir kez yalnız T1c gizlenir. Tek eksikli diğer iki görünüm iç
 
 `U_m` yoğunluk tahmininin yayılımını özetler. Gizli temsilin hata düzeyi ve ET segmentasyonunun doğruluğu ayrı deneylerde değerlendirilir. İki veya üç sekans eksikse her hedef kendi çıktısını üretir. Tüm sekanslar açıkken yardımcı yol kapalıdır.
 
-**Dikkat matrisleri.** Örneğin T1c gizliyken her başlıkta Q boyutu 512 × 64, K ve V boyutu 1536 × 64 olur. Üç açık sekansın her biri 512 kaynak yaması verir. Geçersiz anahtarlar maskelendikten sonra `A = softmax(Q @ Kᵀ / √64)` ile her sorgu için 1536 ağırlık hesaplanır. `A @ V` hedef yamanın açık MR'lardan topladığı bağlamdır. Dört başlığın Q, K, V ve A değerleri defterin doğrulama örneği hücresinde incelenebilir. [Aşama 1 Jupyter defteri](codebase/A-asama1.ipynb)
+**Dikkat matrisleri.** Örneğin T1c gizliyken her başlıkta Q boyutu 512 × 64, K ve V boyutu 1536 × 64 olur. Üç açık sekansın her biri 512 kaynak yaması verir. Geçersiz anahtarlar maskelendikten sonra `A = softmax(Q @ Kᵀ / √64)` ile her sorgu için 1536 ağırlık hesaplanır. `A @ V` hedef yamanın açık MR'lardan topladığı bağlamdır. Dört başlığın Q, K, V ve A değerleri defterin doğrulama örneği hücresinde incelenebilir. [Aşama 1 Jupyter defteri](../codebase/A-asama1.ipynb)
 
 ## Kayıp ve model seçimi
 
@@ -68,7 +68,7 @@ Doğrulama ve testte dört sekansın 15 boş olmayan görünümü sabittir. Tam 
 
 ## Pilot ve teslim
 
-V2 pilotu 24 eğitim hastasıyla beş epoch çalıştı. Sekiz doğrulama hastasında seçilen ağırlıklar 170 doğrulama hastasının 185 çekiminde değerlendirildi. Kopya ve sıfır referansları, yama düzeyinde Spearman, kapsama ve aralık genişliği raporlanır. Klinik karşılaştırmanın birincil koşulu yalnız T1c’nin gizlendiği görünümdür. Test bölümü son değerlendirme için ayrılmıştır. Önişlenmiş hacimler geometri ve veri sürümüyle anahtarlanan kayıpsız disk önbelleğine yazılır. Colab’da `ONBELLEK` bağlı Drive klasörüne ayarlanabilir. [28 koşulun pilot sonuçları](codebase/sonuclar/pilot-v2/Asama1-tum-kombinasyonlar.md)
+V2 pilotu 24 eğitim hastasıyla beş epoch çalıştı. Sekiz doğrulama hastasında seçilen ağırlıklar 170 doğrulama hastasının 185 çekiminde değerlendirildi. Kopya ve sıfır referansları, yama düzeyinde Spearman, kapsama ve aralık genişliği raporlanır. Klinik karşılaştırmanın birincil koşulu yalnız T1c’nin gizlendiği görünümdür. Test bölümü son değerlendirme için ayrılmıştır. Önişlenmiş hacimler geometri ve veri sürümüyle anahtarlanan kayıpsız disk önbelleğine yazılır. Colab’da `ONBELLEK` bağlı Drive klasörüne ayarlanabilir. 28 koşulun pilot sonuçları
 
 ### Dört mimarinin karşılaştırması
 
@@ -76,6 +76,6 @@ V3 defterinin varsayılanı 128 ayrı eğitim hastası, 32 ayrı doğrulama hast
 
 `DENEY` seçeneği tek bir mimariyi çalıştırır. `hepsi` seçimi temel Transformer, yalnız yerel ipucu, yalnız karışım ve ikisi birlikte olmak üzere dört koşuyu yürütür. Yerel ipucu hedef sorgusuna aynı konumdaki açık kaynak temsillerini ekler. Karışım başlığı aynı konumdaki açık kaynakların yoğunluklarını toplar ve bir düzeltme ekler. Başlangıçta düzeltme sıfırdır ve her alt bölgede geçerli kaynaklar eşit pay alır. Kaynaklar kendi desteklerinde özetlenir. Gizli hedefin puanlama desteği açık kaynak seçimi boyunca sabittir.
 
-Her koşunun `en_iyi.pt` ve `son.pt` dosyaları ayrıdır. Son kayıtta optimizer, AMP scaler, rastgele sayı durumu ve epoch geçmişi bulunur. Birincil T1c koşulunda beyin ve ET için kopya, eşit karışım ve atlasla eşleştirilmiş hasta düzeyi MAE farkları ve %95 bootstrap aralıkları yazılır. Sabit bir doğrulama grubunda FLAIR içeriği başka bir hastanınkiyle değiştirildiğinde beyin ve ET hataları ayrı hesaplanır. [Çalıştırılacak defter](codebase/A-asama1.ipynb)
+Her koşunun `en_iyi.pt` ve `son.pt` dosyaları ayrıdır. Son kayıtta optimizer, AMP scaler, rastgele sayı durumu ve epoch geçmişi bulunur. Birincil T1c koşulunda beyin ve ET için kopya, eşit karışım ve atlasla eşleştirilmiş hasta düzeyi MAE farkları ve %95 bootstrap aralıkları yazılır. Sabit bir doğrulama grubunda FLAIR içeriği başka bir hastanınkiyle değiştirildiğinde beyin ve ET hataları ayrı hesaplanır. [Çalıştırılacak defter](../codebase/A-asama1.ipynb)
 
 M³FeCon, yapay gizlenen MR sekanslarının ölçülmüş özellikleriyle denetlenen bir özellik tahmin kolunu incelemiştir. Mehta ve arkadaşları, sentezlenen MR’a ait belirsizliği segmentasyon için ek girdi olarak sınamıştır. Buradaki 64 alt bölge hedefi, tahmin matrisi ve D–E karşılaştırması projenin deney seçimleridir. [M³FeCon, Şekil 1 ve Tablo 2](https://papers.miccai.org/miccai-2024/paper/0067_paper.pdf) · [Mehta ve ark.](https://pubmed.ncbi.nlm.nih.gov/34543193/)
