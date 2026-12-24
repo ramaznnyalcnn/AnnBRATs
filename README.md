@@ -3,10 +3,10 @@
 Bir hastanın dört MR sekansından (T1, T1c, T2, FLAIR) biri ya da birkaçı eksik olduğunda da beyin tümörünü bölütleyen
 3B bir derin öğrenme modeli. PyTorch ile, BraTS 2023 verisinde geliştirildi.
 
-**Kilitli test sonucu:** 188 çekimde, 15 sekans kombinasyonunun ortalamasında Dice **80,2**. Karşılaştırdığımız 3B
-U-Net'ten **2,9 puan** yüksek (%95 GA 2,5–3,3) ve 15 kombinasyonun hepsinde önde.
+**Kilitli test sonucu:** 188 çekimde, 15 sekans kombinasyonunun ortalamasında Dice **80,2**. Karşılaştırma tabanı olan
+3B U-Net'ten **2,9 puan** yüksek (%95 GA 2,5–3,3) ve 15 kombinasyonun hepsinde önde.
 
-> **English summary.** Brain tumor segmentation that still works when any of the four MRI sequences is missing. We
+> **English summary.** Brain tumor segmentation that still works when any of the four MRI sequences is missing. I
 > trained one 3D U-Net expert per sequence and merged their encoders with a general model into a 45.1M-parameter hybrid.
 > On a locked BraTS 2023 test split (188 scans) it reaches a mean Dice of 80.2 over all 15 sequence combinations, 2.9
 > points above the 3D U-Net baseline. The code comments and documents are in Turkish.
@@ -20,26 +20,26 @@ belirlenmiş bir kuralla seçildi; T1c yokken hibrit bu hastada tabanın gerisin
 
 Tümör segmentasyonu modelleri genellikle dört sekansın hepsini bekler. Klinikte ise çekim protokolü, hasta hareketi ya da
 kontrast madde kullanılamaması yüzünden sekanslar eksik kalabiliyor. Dört sekansla eğitilen bir modelin başarısı bu
-durumda belirgin biçimde düşüyor. Amacımız, eldeki sekanslar ne olursa olsun çalışan tek bir model kurmaktı.
+durumda belirgin biçimde düşüyor. Amacım, eldeki sekanslar ne olursa olsun çalışan tek bir model kurmaktı.
 
-## Nasıl yaptık?
+## Nasıl yaptım?
 
-### 1. Eksik sekansı tahmin etmeyi denedik
+### 1. Eksik sekansı tahmin etmeyi denedim
 
-Eldeki sekanslardan eksik olanın bölgesel yoğunluğunu ve belirsizliğini tahmin eden bir Transformer eğittik. Model kendi
+Eldeki sekanslardan eksik olanın bölgesel yoğunluğunu ve belirsizliğini tahmin eden bir Transformer eğittim. Model kendi
 görevini öğrendi: 28 koşulun 28'inde konum ortalamasına dayanan referansı geçti.
 
-### 2. Bu tahminin segmentasyona yaramadığını gördük
+### 2. Bu tahminin segmentasyona yaramadığını gördüm
 
-Tahminleri 3B U-Net'e ek kanal olarak verince Dice 75,6'dan 72,0'a düştü. Tahmin yerine gerçek değerleri verdiğimizde bile
-sonuç tabanın altında kaldı, yani sorun tahminin kalitesi değildi. Bu yolu bıraktık ve tahmin kullanmayan 3B U-Net'i
-taban model yaptık.
+Tahminleri 3B U-Net'e ek kanal olarak verince Dice 75,6'dan 72,0'a düştü. Tahmin yerine gerçek değerleri verdiğimde bile
+sonuç tabanın altında kaldı, yani sorun tahminin kalitesi değildi. Bu yolu bıraktım ve tahmin kullanmayan 3B U-Net'i
+taban model yaptım.
 
-### 3. Sekans uzmanlarını tek modelde birleştirdik
+### 3. Sekans uzmanlarını tek modelde birleştirdim
 
-Taban modelden başlayarak her sekans için, yalnız o sekansı gören ayrı bir uzman eğittik. Uzmanlar tek sekans
+Taban modelden başlayarak her sekans için, yalnız o sekansı gören ayrı bir uzman eğittim. Uzmanlar tek sekans
 verildiğinde tabanı 3–5 puan geçti. Ardından dört uzmanın kodlayıcısını ve taban modeli tek bir hibrit modelde
-birleştirdik.
+birleştirdim.
 
 ![Hibrit modelin yapısı](final-rapor/sekil-hibrit-mimari.png)
 
@@ -71,7 +71,7 @@ Kazanç, eldeki sekans azaldıkça büyüyor:
 
 Farklar yuvarlanmamış değerlerden hesaplandı.
 
-### Ölçümü nasıl güvenilir tuttuk?
+### Ölçümü nasıl güvenilir tuttum?
 
 - 1.251 çekim (1.133 hasta) **hasta düzeyinde** bölündü: 878 eğitim, 185 doğrulama, 188 test. Aynı hastanın iki çekimi
   farklı bölümlere düşmüyor.
@@ -83,7 +83,7 @@ Farklar yuvarlanmamış değerlerden hesaplandı.
 
 - Model bütün beyni yaklaşık 1,9 mm'lik voksellerle görüyor. Özgün 1 mm çözünürlükte çalışan güncel yöntemler yaklaşık
   83 Dice bildiriyor; veri bölmeleri farklı olduğu için bu yalnız kaba bir karşılaştırma.
-- Hibrit, tabandan daha büyük ve daha uzun eğitildi. Kazancın ne kadarının yöntemden geldiğini ayrıca ölçmedik.
+- Hibrit, tabandan daha büyük ve daha uzun eğitildi. Kazancın ne kadarının yöntemden geldiğini ayrıca ölçmedim.
 - Her model tek tohumla (seed) eğitildi, HD95 hesaplanmadı.
 - Bu bir ders projesidir, klinik kullanım için değildir.
 
@@ -123,10 +123,9 @@ jupyter notebook codebase/AnnBRATs-final.ipynb
 BraTS 2023 Adult Glioma (ASNR-MICCAI) verisi kullanım koşulları gereği bu depoda yoktur. Veriye
 [Synapse](https://www.synapse.org/brats2023) üzerinden başvurulur.
 
-## Ekip
+## Proje hakkında
 
-Yapay Sinir Ağları dersinin dönem projesi olarak, Güz 2026'da ekip çalışmasıyla geliştirildi. Depoya katkıda bulunanlar:
-[ramaznnyalcnn](https://github.com/ramaznnyalcnn) ve [aydubuk](https://github.com/aydubuk).
+Yapay Sinir Ağları dersinin dönem projesi, Güz 2026. Geliştiren: [Ramazan Yalçın](https://github.com/ramaznnyalcnn).
 
 ## Kaynaklar
 
